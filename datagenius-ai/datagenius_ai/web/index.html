@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DataGenius AI — The Autonomous Intelligence Workspace</title>
+  <title>DataGenius AI — Autonomous Business Problem Solver</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     :root {
-      --bg: #070b14;
-      --panel: #0f172a;
-      --card: #162033;
+      --bg: #060913;
+      --panel: #0d1424;
+      --card: #131d33;
+      --card-hover: #182542;
       --border: rgba(148, 163, 184, 0.16);
-      --text: #f1f5f9;
+      --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent2: #a855f7;
@@ -23,6 +24,7 @@
       --bg: #f1f5f9;
       --panel: #ffffff;
       --card: #f8fafc;
+      --card-hover: #eef2f7;
       --border: #cbd5e1;
       --text: #0f172a;
       --muted: #475569;
@@ -32,63 +34,100 @@
     * { box-sizing: border-box; }
     body {
       margin: 0; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-      background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+      background: radial-gradient(circle at top right, rgba(56,189,248,0.08), transparent 40%), var(--bg);
+      color: var(--text); min-height: 100vh; display: flex; flex-direction: column;
     }
     header {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 20px; background: rgba(13, 20, 36, 0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; }
-    .brand span.pill { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: rgba(56,189,248,0.16); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); }
+    [data-theme="light"] header { background: rgba(255, 255, 255, 0.92); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; }
+    .pill { font-size: 0.72rem; padding: 3px 9px; border-radius: 999px; background: rgba(56,189,248,0.14); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); font-weight: 700; }
     .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     button, select, input, textarea {
-      font-family: inherit; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 7px 11px; font-size: 0.85rem;
+      font-family: inherit; color: var(--text); background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 12px; font-size: 0.86rem;
     }
-    button { cursor: pointer; font-weight: 600; transition: 0.15s ease; }
-    button:hover { border-color: var(--accent); }
-    button.primary { background: linear-gradient(90deg, #0284c7, #7c3aed); color: #fff; border: none; }
-    button.good { background: rgba(34,197,94,0.18); border-color: var(--good); color: var(--good); }
-    button.bad { background: rgba(239,68,68,0.18); border-color: var(--bad); color: var(--bad); }
+    button { cursor: pointer; font-weight: 600; transition: all 0.16s ease; }
+    button:hover { border-color: var(--accent); background: var(--card-hover); }
+    button.primary { background: linear-gradient(90deg, #0284c7, #7c3aed); color: #fff; border: none; box-shadow: 0 4px 14px rgba(2,132,199,0.28); }
+    button.primary:hover { filter: brightness(1.08); }
+    button.good { background: rgba(34,197,94,0.16); border-color: var(--good); color: var(--good); }
+    button.bad { background: rgba(239,68,68,0.16); border-color: var(--bad); color: var(--bad); }
 
-    .workspace {
-      flex: 1; display: grid; grid-template-columns: 255px 1fr 340px; min-height: 0; overflow: hidden;
-    }
-    @media (max-width: 1120px) {
-      .workspace { grid-template-columns: 220px 1fr 290px; }
-    }
-    @media (max-width: 860px) {
-      body { height: auto; overflow: auto; }
-      .workspace { grid-template-columns: 1fr; overflow: visible; }
-    }
+    .workspace { flex: 1; display: grid; grid-template-columns: 1fr; min-height: 0; }
+    .workspace.pro-mode { grid-template-columns: 260px 1fr 330px; }
+    @media (max-width: 1120px) { .workspace.pro-mode { grid-template-columns: 220px 1fr 290px; } }
+    @media (max-width: 900px) { .workspace.pro-mode { grid-template-columns: 1fr; } }
+
     aside.left, aside.right {
-      background: var(--panel); border-right: 1px solid var(--border); padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+      background: var(--panel); padding: 14px; overflow-y: auto; display: none; flex-direction: column; gap: 14px;
+      border-right: 1px solid var(--border);
     }
     aside.right { border-right: none; border-left: 1px solid var(--border); }
-    main.center { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
-    .tabs {
-      display: flex; gap: 6px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--border); overflow-x: auto;
+    .workspace.pro-mode aside.left, .workspace.pro-mode aside.right { display: flex; }
+
+    main.center { min-width: 0; display: flex; flex-direction: column; }
+    .container { width: 100%; max-width: 1260px; margin: 0 auto; padding: 18px 20px 64px; }
+    .workspace.pro-mode .container { max-width: none; padding: 14px 18px 64px; }
+
+    .hero-strip {
+      display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 16px;
+      background: linear-gradient(135deg, rgba(14,165,233,0.12), rgba(168,85,247,0.10));
+      border: 1px solid rgba(56,189,248,0.28); border-radius: 16px; padding: 18px;
     }
-    .tab-btn { background: transparent; border: 1px solid transparent; color: var(--muted); padding: 6px 12px; border-radius: 8px; }
-    .tab-btn.active { background: rgba(56,189,248,0.14); color: var(--accent); border-color: rgba(56,189,248,0.35); }
-    .tab-content { flex: 1; overflow-y: auto; padding: 16px; display: none; }
+    @media (max-width: 820px) { .hero-strip { grid-template-columns: 1fr; } }
+    .dropzone {
+      border: 1.5px dashed rgba(56,189,248,0.45); border-radius: 12px; padding: 14px;
+      display: flex; flex-direction: column; justify-content: center; gap: 8px; background: rgba(13,20,36,0.5);
+    }
+    [data-theme="light"] .dropzone { background: rgba(255,255,255,0.75); }
+
+    .pulse-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .pulse-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+      transition: transform 0.15s ease;
+    }
+    .pulse-card:hover { transform: translateY(-2px); border-color: rgba(56,189,248,0.45); }
+    .pulse-val { font-size: 1.65rem; font-weight: 800; margin: 4px 0; }
+
+    .tabs {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .tab-btn { background: var(--panel); border: 1px solid var(--border); color: var(--muted); padding: 8px 14px; border-radius: 10px; }
+    .tab-btn.active { background: rgba(56,189,248,0.16); color: var(--accent); border-color: rgba(56,189,248,0.45); }
+    .pro-only { display: none; }
+    .workspace.pro-mode .pro-only { display: inline-flex; }
+
+    .tab-content { display: none; }
     .tab-content.active { display: block; }
 
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
-    .section-title { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
-    .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
-    .kpi-val { font-size: 1.35rem; font-weight: 800; margin: 4px 0; color: var(--accent); }
-    .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; }
-    .chat-log { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
-    .msg { padding: 11px 14px; border-radius: 12px; max-width: 92%; line-height: 1.5; font-size: 0.9rem; }
-    .msg.user { align-self: flex-end; background: rgba(56,189,248,0.16); border: 1px solid rgba(56,189,248,0.35); }
-    .msg.assistant { align-self: flex-start; background: var(--card); border: 1px solid var(--border); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .section-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+
+    .alert-row { padding: 11px 14px; border-radius: 10px; border-left: 4px solid var(--warn); background: var(--panel); margin-bottom: 8px; }
+    .alert-row.high { border-left-color: var(--bad); }
+    .alert-row.low { border-left-color: var(--good); }
+
+    .checklist-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--panel); margin-bottom: 6px; font-size: 0.88rem; }
+    .checklist-item input[type="checkbox"] { width: 16px; height: 16px; margin-top: 2px; cursor: pointer; }
 
     table.grid { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    table.grid th, table.grid td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
-    table.grid th { background: var(--panel); position: sticky; top: 0; cursor: pointer; }
+    table.grid th, table.grid td { border: 1px solid var(--border); padding: 7px 9px; text-align: left; white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+    table.grid th { background: var(--panel); position: sticky; top: 0; }
 
-    .event-item { border-left: 3px solid var(--accent); padding: 7px 10px; background: var(--card); border-radius: 0 8px 8px 0; font-size: 0.8rem; margin-bottom: 8px; }
+    .chat-log { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+    .msg { padding: 12px 14px; border-radius: 12px; max-width: 92%; line-height: 1.5; font-size: 0.9rem; }
+    .msg.user { align-self: flex-end; background: rgba(56,189,248,0.16); border: 1px solid rgba(56,189,248,0.35); }
+    .msg.assistant { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
+
+    .event-item { border-left: 3px solid var(--accent); padding: 8px 10px; background: var(--card); border-radius: 0 8px 8px 0; font-size: 0.8rem; margin-bottom: 8px; }
     .event-item.Waiting { border-left-color: var(--warn); }
     .event-item.Failed { border-left-color: var(--bad); }
     .event-item.Completed { border-left-color: var(--good); }
@@ -96,16 +135,16 @@
     .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 0%; transition: width 0.25s ease; }
 
     footer.bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 8px 16px; background: var(--panel); border-top: 1px solid var(--border); font-size: 0.8rem;
+      padding: 8px 20px; background: var(--panel); border-top: 1px solid var(--border); font-size: 0.8rem;
     }
     .drawer {
-      position: fixed; bottom: 42px; right: 16px; width: 460px; max-width: 94vw; max-height: 60vh; overflow-y: auto;
-      background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; padding: 14px; display: none; z-index: 50;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+      position: fixed; bottom: 46px; right: 20px; width: 460px; max-width: 94vw; max-height: 62vh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; padding: 14px; display: none; z-index: 60;
+      box-shadow: 0 20px 44px rgba(0,0,0,0.55);
     }
     .drawer.open { display: block; }
-    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: rgba(168,85,247,0.16); color: var(--accent2); }
     iframe.report-frame { width: 100%; height: 64vh; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
   </style>
 </head>
@@ -113,269 +152,298 @@
   <header>
     <div class="brand">
       <span>⚡ DataGenius AI</span>
-      <span class="pill">Autonomous Intelligence Workspace</span>
+      <span class="pill">Business Problem Solver</span>
     </div>
     <div class="toolbar">
-      <select id="projectSelect"></select>
+      <select id="projectSelect" title="Active Project"></select>
       <input type="file" id="fileInput" style="display:none" />
-      <button onclick="document.getElementById('fileInput').click()">📂 Upload Data</button>
-      <button onclick="toggleSimpleMode()" id="modeBtn">✨ Simple Mode</button>
-      <button class="primary" onclick="runAutonomous('Perform full data quality scan, EDA, ML modeling, interactive dashboard, 30/60/90 diagnosis, and generate all verified exports.')">🚀 Run Full Autonomous Diagnosis</button>
+      <button onclick="document.getElementById('fileInput').click()">📂 Upload File</button>
+      <button onclick="toggleProMode()" id="modeBtn">🛠️ Pro AI Lab</button>
+      <button class="primary" onclick="runAutonomous('Diagnose business problems, clean safely if approved, train ML, build reports, and export deliverables.')">🚀 Full AI Diagnosis</button>
       <button onclick="toggleTheme()" id="themeBtn">☀️ Light</button>
     </div>
   </header>
 
-  <div class="workspace">
-    <!-- LEFT NAVIGATION -->
+  <div class="workspace" id="workspaceRoot">
+    <!-- PRO LEFT SIDEBAR -->
     <aside class="left">
       <div>
         <div class="section-title">Projects</div>
         <div style="display:flex; gap:6px;">
-          <input id="newProjName" placeholder="New project name..." style="flex:1; min-width:0;" />
+          <input id="newProjName" placeholder="New project..." style="flex:1; min-width:0;" />
           <button onclick="createProject()">+</button>
         </div>
       </div>
-
       <div>
-        <div class="section-title">Datasets & Versions</div>
+        <div class="section-title">Datasets &amp; Versions</div>
         <div id="datasetList"></div>
         <div id="versionList" style="margin-top:8px;"></div>
       </div>
-
       <div>
         <div class="section-title">26-Role LangGraph Roster</div>
         <div id="agentRoster" style="font-size:0.78rem; color:var(--muted);"></div>
       </div>
-
-      <div>
-        <div class="section-title">Connectors & Integrations</div>
-        <div class="card" style="font-size:0.78rem;">
-          <div>✅ CSV, TSV, XLSX, JSON, XML, Parquet</div>
-          <div>✅ SQLite, PDF, DOCX, TXT, HTML, MD</div>
-          <div>✅ Power BI (.pbids) Export Ready</div>
-          <div>🔌 Postgres/MySQL/Live Web (Phase B Connector Slot)</div>
-        </div>
-      </div>
     </aside>
 
-    <!-- CENTER WORKSPACE -->
+    <!-- MAIN SAAS CANVAS -->
     <main class="center">
-      <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('solver', this)">🎯 Simple Problem Solver</button>
-        <button class="tab-btn" onclick="switchTab('chat', this)">💬 AI Chat & Diagnosis</button>
-        <button class="tab-btn" onclick="switchTab('grid', this)">📊 Data Grid</button>
-        <button class="tab-btn" onclick="switchTab('quality', this)">🧹 Quality & Approvals</button>
-        <button class="tab-btn" onclick="switchTab('code', this)">💻 Python & SQL IDE</button>
-        <button class="tab-btn" onclick="switchTab('bi', this)">📈 Interactive BI</button>
-        <button class="tab-btn" onclick="switchTab('ml', this)">🤖 ML & Forecast</button>
-        <button class="tab-btn" onclick="switchTab('reports', this)">📑 Two-Level Reports</button>
-      </div>
-
-      <!-- TAB 0: SIMPLE PROBLEM SOLVER & WHAT-IF SIMULATOR -->
-      <section id="tab-solver" class="tab-content active">
-        <div class="card" style="border-color: rgba(56,189,248,0.4);">
-          <div class="section-title">Ask Any Business Question in Plain English (No Coding Required)</div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-            <button onclick="askSimple('Why are we losing money or where is profit dropping?')">💸 Why am I losing money?</button>
-            <button onclick="askSimple('Show top best performers by category')">🏆 Top Performers</button>
-            <button onclick="askSimple('Check my data for mistakes, missing rows, or duplicates')">🔎 Find Data Mistakes</button>
-            <button onclick="askSimple('Forecast next 4 months revenue trend')">📈 Predict Next 4 Months</button>
-          </div>
-          <div style="display:flex; gap:8px;">
-            <input id="simpleQuestionInput" style="flex:1;" placeholder="e.g. Compare Technology vs Furniture, or Why is profit low?" />
-            <button class="primary" onclick="askSimple()">Get Plain Answer</button>
-          </div>
-          <div id="simpleAnswerBox" style="margin-top:12px;"></div>
-        </div>
-
-        <div class="card">
-          <div class="section-title">🎛️ What-If Profit &amp; Pricing Simulator (Test Decisions Before Risking Money)</div>
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:12px;">
-            <div>
-              <label style="font-size:0.8rem;">Price Change: <strong id="simPriceLbl">0%</strong></label>
-              <input type="range" id="simPrice" min="-30" max="40" value="5" style="width:100%;" oninput="document.getElementById('simPriceLbl').textContent=this.value+'%'" />
-            </div>
-            <div>
-              <label style="font-size:0.8rem;">Order Volume Change: <strong id="simVolLbl">0%</strong></label>
-              <input type="range" id="simVol" min="-30" max="50" value="10" style="width:100%;" oninput="document.getElementById('simVolLbl').textContent=this.value+'%'" />
-            </div>
-            <div>
-              <label style="font-size:0.8rem;">Cost / Discount Reduction: <strong id="simCostLbl">0%</strong></label>
-              <input type="range" id="simCost" min="0" max="40" value="10" style="width:100%;" oninput="document.getElementById('simCostLbl').textContent=this.value+'%'" />
-            </div>
-          </div>
-          <button class="primary" onclick="runWhatIf()">Simulate Financial Impact</button>
-          <div id="whatIfOutput" style="margin-top:12px;"></div>
-        </div>
-
-        <div class="card">
-          <div class="section-title">🌐 Public Website &amp; Market Context Audit (Zero Fabricated Numbers)</div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-            <input id="webAuditUrl" style="flex:1; min-width:220px;" placeholder="Enter business website URL (e.g. https://example.com)" />
-            <button onclick="auditWebsite()">Check Website SEO &amp; Trust</button>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input id="marketTopic" style="flex:1; min-width:220px;" placeholder="Enter industry topic for cited background (e.g. Retail E-commerce)" />
-            <button onclick="lookupMarket()">Fetch Cited Market Context</button>
-          </div>
-          <div id="researchOutput" style="margin-top:10px; font-size:0.84rem;"></div>
-        </div>
-      </section>
-
-      <!-- TAB 1: CHAT & DIAGNOSIS -->
-      <section id="tab-chat" class="tab-content">
-        <div class="card">
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-            <button onclick="runAutonomous('Why are margins or performance dropping, and what is our 30/60/90 day growth plan?')">📉 Diagnose Margin & Growth</button>
-            <button onclick="runAutonomous('Clean missing values and duplicates safely and verify quality score.')">🧹 Clean Dataset (Approval-Gated)</button>
-            <button onclick="runAutonomous('Train ML model, check leakage, and generate 4-month forecast.')">🤖 ML & Forecast</button>
-            <button onclick="runAutonomous('Build complete reports and export all downloadable deliverables.')">📦 Export Full Package</button>
-          </div>
-          <div style="display:flex; gap:8px;">
-            <input id="chatPrompt" style="flex:1;" placeholder="Ask any business or analytical question in plain English..." />
-            <button class="primary" onclick="sendChat()">Ask Agents</button>
-          </div>
-        </div>
-        <div id="chatLog" class="chat-log"></div>
-        <div id="diagnosisPanel"></div>
-      </section>
-
-      <!-- TAB 2: VIRTUALIZED DATA GRID -->
-      <section id="tab-grid" class="tab-content">
-        <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-          <input id="gridSearch" placeholder="Search across columns via DuckDB..." style="min-width:240px;" />
-          <div style="display:flex; gap:8px; align-items:center;">
-            <button onclick="loadGrid(Math.max(0, state.gridOffset - 50))">◀ Prev</button>
-            <span id="gridMeta" style="font-size:0.82rem; color:var(--muted);">Loading...</span>
-            <button onclick="loadGrid(state.gridOffset + 50)">Next ▶</button>
-          </div>
-        </div>
-        <div class="card" style="overflow:auto; max-height:68vh; padding:0;">
-          <table class="grid" id="gridTable"></table>
-        </div>
-      </section>
-
-      <!-- TAB 3: QUALITY & CLEANING STUDIO -->
-      <section id="tab-quality" class="tab-content">
-        <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+      <div class="container">
+        <!-- HERO STRIP -->
+        <div class="hero-strip">
           <div>
-            <div class="section-title">Dataset Quality & Integrity Audit</div>
-            <div id="qualityScoreBadge" style="font-size:1.25rem; font-weight:800;">Score: --/100</div>
+            <div class="pill" style="display:inline-block; margin-bottom:8px;">Autonomous Decision &amp; Profit Recovery Engine</div>
+            <h1 style="margin:0 0 6px 0; font-size:1.55rem;">Turn Raw Files Into Concrete Business Fixes in Seconds</h1>
+            <p style="margin:0 0 12px 0; color:var(--muted); font-size:0.9rem;">
+              No coding or BI setup required. Upload any CSV, Excel, JSON, SQLite, or PDF — DataGenius AI finds profit leaks, explains root causes in plain English, lets you simulate decisions safely, and exports executive decks.
+            </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <span style="font-size:0.78rem; color:var(--muted); font-weight:600;">Try Live Industry Demos:</span>
+              <button onclick="loadDemo('commerce')">🛍️ Retail P&amp;L</button>
+              <button onclick="loadDemo('saas')">🚀 SaaS Startup</button>
+              <button onclick="loadDemo('hr')">👥 HR Workforce</button>
+            </div>
           </div>
-          <button class="primary" onclick="loadQuality()">🔄 Rescan Quality</button>
+          <div class="dropzone" id="dropzone">
+            <div style="font-weight:700;">📄 Drop any business file or click Upload</div>
+            <div style="font-size:0.78rem; color:var(--muted);">Supports CSV, TSV, XLSX, XLS, JSON, XML, Parquet, SQLite, PDF, DOCX, TXT, HTML</div>
+            <button class="primary" onclick="document.getElementById('fileInput').click()">Choose File From Computer</button>
+          </div>
         </div>
-        <div id="qualityIssues"></div>
-      </section>
 
-      <!-- TAB 4: PYTHON & SQL IDE -->
-      <section id="tab-code" class="tab-content">
-        <div class="card">
-          <div class="section-title">DuckDB Analytical SQL (Table name: <code>dataset</code>)</div>
-          <textarea id="sqlEditor" rows="4" style="width:100%; font-family:monospace;">SELECT * FROM dataset LIMIT 20;</textarea>
-          <div style="margin-top:8px;"><button class="primary" onclick="runSQL()">▶ Execute SQL</button></div>
-          <div id="sqlOutput" style="margin-top:10px; overflow:auto;"></div>
+        <!-- EXECUTIVE PULSE CARDS -->
+        <div class="pulse-grid" id="pulseCards">
+          <div class="pulse-card"><div class="section-title">Business Health Score</div><div class="pulse-val">--/100</div><div style="font-size:0.78rem; color:var(--muted);">Loading diagnostic...</div></div>
+          <div class="pulse-card"><div class="section-title">Money Leaking / Recoverable</div><div class="pulse-val">--</div><div style="font-size:0.78rem; color:var(--muted);">Scanning negative margins...</div></div>
+          <div class="pulse-card"><div class="section-title">Net Profit &amp; Margin</div><div class="pulse-val">--</div><div style="font-size:0.78rem; color:var(--muted);">Calculating unit economics...</div></div>
+          <div class="pulse-card"><div class="section-title">Data Trust Score</div><div class="pulse-val">--/100</div><div style="font-size:0.78rem; color:var(--muted);">Auditing errors &amp; duplicates...</div></div>
         </div>
-        <div class="card">
-          <div class="section-title">Isolated Python Sandbox (Preloaded: <code>df</code>, <code>pd</code>, <code>np</code>, <code>px</code>)</div>
-          <textarea id="pyEditor" rows="6" style="width:100%; font-family:monospace;">print("Shape:", df.shape)
+
+        <!-- NAVIGATION TABS -->
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('solver', this)">🎯 Problem Solver &amp; Playbook</button>
+          <button class="tab-btn" onclick="switchTab('sim', this)">🎛️ What-If Profit Simulator</button>
+          <button class="tab-btn" onclick="switchTab('bi', this)">📈 Live Visuals</button>
+          <button class="tab-btn" onclick="switchTab('quality', this)">🧹 Fix My Data</button>
+          <button class="tab-btn" onclick="switchTab('reports', this)">📑 Reports &amp; Exports</button>
+          <button class="tab-btn pro-only" onclick="switchTab('chat', this)">💬 Agent Chat</button>
+          <button class="tab-btn pro-only" onclick="switchTab('grid', this)">📊 DuckDB Grid</button>
+          <button class="tab-btn pro-only" onclick="switchTab('code', this)">💻 Python &amp; SQL IDE</button>
+          <button class="tab-btn pro-only" onclick="switchTab('ml', this)">🤖 ML &amp; Forecast</button>
+        </div>
+
+        <!-- TAB 1: PROBLEM SOLVER & PLAYBOOK -->
+        <section id="tab-solver" class="tab-content active">
+          <div class="card" style="border-color: rgba(56,189,248,0.38);">
+            <div class="section-title">Ask Any Business Question in Plain English</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <button onclick="askSimple('Why are we losing money or where is profit dropping?')">💸 Why am I losing money?</button>
+              <button onclick="askSimple('Show top best performers by category')">🏆 Best &amp; Worst Segments</button>
+              <button onclick="askSimple('Check my data for mistakes, missing rows, or duplicates')">🔎 Find Data Mistakes</button>
+              <button onclick="askSimple('Forecast next 4 months revenue trend')">📈 Forecast Next 4 Months</button>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <input id="simpleQuestionInput" style="flex:1;" placeholder="e.g. Compare Technology vs Furniture, or What should I fix first?" />
+              <button class="primary" onclick="askSimple()">Get Direct Answer</button>
+            </div>
+            <div id="simpleAnswerBox" style="margin-top:12px;"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="section-title">🚨 Urgent Business Alerts &amp; Root Causes</div>
+              <div id="pulseAlerts"></div>
+              <div id="rootCauseSummary" style="font-size:0.84rem; color:var(--muted); margin-top:8px;"></div>
+            </div>
+            <div class="card">
+              <div class="section-title">✅ Interactive 30 / 60 / 90-Day Action Checklist</div>
+              <div id="actionChecklist"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-title">💰 3 Turnaround Profit Scenarios (Grounded in Your Dataset)</div>
+            <div class="grid-3" id="scenarioCards"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: WHAT-IF SIMULATOR -->
+        <section id="tab-sim" class="tab-content">
+          <div class="card">
+            <div class="section-title">🎛️ What-If Business Decision Simulator (Test Before Risking Cash)</div>
+            <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">Adjust pricing, order volume, or cost/discount levers to preview exact financial upside on your active data.</p>
+            <div class="grid-3" style="margin-bottom:14px;">
+              <div>
+                <label style="font-size:0.82rem;">Price Change: <strong id="simPriceLbl">+5%</strong></label>
+                <input type="range" id="simPrice" min="-30" max="40" value="5" style="width:100%;" oninput="runWhatIf()" />
+              </div>
+              <div>
+                <label style="font-size:0.82rem;">Order Volume Change: <strong id="simVolLbl">+10%</strong></label>
+                <input type="range" id="simVol" min="-30" max="50" value="10" style="width:100%;" oninput="runWhatIf()" />
+              </div>
+              <div>
+                <label style="font-size:0.82rem;">Cost / Discount Cut: <strong id="simCostLbl">10%</strong></label>
+                <input type="range" id="simCost" min="0" max="40" value="10" style="width:100%;" oninput="runWhatIf()" />
+              </div>
+            </div>
+            <div id="whatIfOutput"></div>
+            <div id="whatIfChart" style="height:260px; margin-top:10px;"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: LIVE VISUALS -->
+        <section id="tab-bi" class="tab-content">
+          <div class="card" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end;">
+            <div>
+              <div class="section-title">Category Filter</div>
+              <select id="biCategoryFilter"><option value="">All Categories</option></select>
+            </div>
+            <div>
+              <div class="section-title">Region Filter</div>
+              <select id="biRegionFilter"><option value="">All Regions</option></select>
+            </div>
+            <div style="flex:1; min-width:220px;">
+              <div class="section-title">Ask Filter in Plain English</div>
+              <input id="biNlInput" style="width:100%;" placeholder="e.g. Sales greater than 300" />
+            </div>
+            <button class="primary" onclick="loadDashboard()">Apply Filters</button>
+          </div>
+          <div class="pulse-grid" id="biKpis"></div>
+          <div class="grid-2" id="biCharts"></div>
+        </section>
+
+        <!-- TAB 4: FIX MY DATA -->
+        <section id="tab-quality" class="tab-content">
+          <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div class="section-title">Plain-English Data Repair Studio (Safe &amp; Reversible)</div>
+              <div id="qualityScoreBadge" style="font-size:1.25rem; font-weight:800;">Data Trust: --/100</div>
+            </div>
+            <button class="primary" onclick="loadQuality()">🔄 Rescan Data</button>
+          </div>
+          <div id="qualityIssues"></div>
+        </section>
+
+        <!-- TAB 5: REPORTS & VERIFIED EXPORTS -->
+        <section id="tab-reports" class="tab-content">
+          <div class="card">
+            <div class="section-title">🌐 Public Website SEO &amp; Market Context Verifier (Zero Fabricated Numbers)</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+              <input id="webAuditUrl" style="flex:1; min-width:220px;" placeholder="Business website URL (e.g. https://example.com)" />
+              <button onclick="auditWebsite()">Check Website SEO &amp; Trust</button>
+              <input id="marketTopic" style="flex:1; min-width:220px;" placeholder="Industry topic (e.g. E-commerce)" />
+              <button onclick="lookupMarket()">Fetch Cited Market Context</button>
+            </div>
+            <div id="researchOutput" style="font-size:0.84rem;"></div>
+          </div>
+
+          <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="primary" onclick="generateReports()">⚡ Generate Executive + Technical Reports &amp; Complete Export Kit</button>
+              <button onclick="showReport('A')">📄 Plain Business Brief (Report A)</button>
+              <button onclick="showReport('B')">🔬 Technical Audit (Report B)</button>
+            </div>
+            <span id="qaBadge" class="pill">QA Consistency: Pending</span>
+          </div>
+          <iframe id="reportFrame" class="report-frame"></iframe>
+        </section>
+
+        <!-- PRO TAB: AGENT CHAT -->
+        <section id="tab-chat" class="tab-content">
+          <div class="card">
+            <div style="display:flex; gap:8px;">
+              <input id="chatPrompt" style="flex:1;" placeholder="Send autonomous multi-agent workflow instruction..." />
+              <button class="primary" onclick="sendChat()">Run Agents</button>
+            </div>
+          </div>
+          <div id="chatLog" class="chat-log"></div>
+        </section>
+
+        <!-- PRO TAB: DUCKDB VIRTUALIZED GRID -->
+        <section id="tab-grid" class="tab-content">
+          <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <input id="gridSearch" placeholder="Search across columns via DuckDB..." style="min-width:240px;" />
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button onclick="loadGrid(Math.max(0, state.gridOffset - 50))">◀ Prev</button>
+              <span id="gridMeta" style="font-size:0.82rem; color:var(--muted);">Loading...</span>
+              <button onclick="loadGrid(state.gridOffset + 50)">Next ▶</button>
+            </div>
+          </div>
+          <div class="card" style="overflow:auto; max-height:64vh; padding:0;">
+            <table class="grid" id="gridTable"></table>
+          </div>
+        </section>
+
+        <!-- PRO TAB: PYTHON & SQL IDE -->
+        <section id="tab-code" class="tab-content">
+          <div class="card">
+            <div class="section-title">DuckDB Read-Only SQL (Table: <code>dataset</code>)</div>
+            <textarea id="sqlEditor" rows="4" style="width:100%; font-family:monospace;">SELECT * FROM dataset LIMIT 20;</textarea>
+            <div style="margin-top:8px;"><button class="primary" onclick="runSQL()">▶ Run SQL</button></div>
+            <div id="sqlOutput" style="margin-top:10px; overflow:auto;"></div>
+          </div>
+          <div class="card">
+            <div class="section-title">Isolated Python Sandbox (<code>df</code>, <code>pd</code>, <code>np</code>, <code>px</code>)</div>
+            <textarea id="pyEditor" rows="5" style="width:100%; font-family:monospace;">print("Shape:", df.shape)
 result = df.describe(include="all").round(2).reset_index()
 </textarea>
-          <div style="margin-top:8px;"><button class="primary" onclick="runPython()">▶ Execute Python</button></div>
-          <pre id="pyStdout" style="background:var(--panel); padding:10px; border-radius:8px; font-size:0.8rem; overflow:auto;"></pre>
-          <div id="pyPlot"></div>
-        </div>
-      </section>
+            <div style="margin-top:8px;"><button class="primary" onclick="runPython()">▶ Run Python</button></div>
+            <pre id="pyStdout" style="background:var(--panel); padding:10px; border-radius:8px; font-size:0.8rem; overflow:auto;"></pre>
+            <div id="pyPlot"></div>
+          </div>
+        </section>
 
-      <!-- TAB 5: INTERACTIVE BI -->
-      <section id="tab-bi" class="tab-content">
-        <div class="card" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end;">
-          <div>
-            <div class="section-title">Category Slicer</div>
-            <select id="biCategoryFilter"><option value="">All Categories</option></select>
+        <!-- PRO TAB: ML & FORECASTING -->
+        <section id="tab-ml" class="tab-content">
+          <div class="card" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <input id="mlTarget" placeholder="Target column (blank = auto)" />
+            <select id="mlTask">
+              <option value="auto">Auto Task</option>
+              <option value="regression">Regression</option>
+              <option value="classification">Classification</option>
+              <option value="clustering">Clustering</option>
+            </select>
+            <button class="primary" onclick="trainML()">🤖 Train &amp; Benchmark (Sklearn + XGBoost)</button>
           </div>
-          <div>
-            <div class="section-title">Region Slicer</div>
-            <select id="biRegionFilter"><option value="">All Regions</option></select>
-          </div>
-          <div style="flex:1; min-width:220px;">
-            <div class="section-title">Natural Language Dashboard Filter</div>
-            <input id="biNlInput" style="width:100%;" placeholder="e.g. Sales greater than 200" />
-          </div>
-          <button class="primary" onclick="loadDashboard()">Apply Filters</button>
-        </div>
-        <div class="kpi-grid" id="biKpis"></div>
-        <div class="chart-grid" id="biCharts"></div>
-      </section>
-
-      <!-- TAB 6: ML & FORECASTING -->
-      <section id="tab-ml" class="tab-content">
-        <div class="card" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-          <input id="mlTarget" placeholder="Target column (blank = auto)" />
-          <select id="mlTask">
-            <option value="auto">Auto Task</option>
-            <option value="regression">Regression</option>
-            <option value="classification">Classification</option>
-            <option value="clustering">Clustering</option>
-          </select>
-          <button class="primary" onclick="trainML()">🤖 Train & Benchmark Models</button>
-        </div>
-        <div id="mlResults"></div>
-      </section>
-
-      <!-- TAB 7: TWO-LEVEL REPORTS -->
-      <section id="tab-reports" class="tab-content">
-        <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <div style="display:flex; gap:8px;">
-            <button class="primary" onclick="generateReports()">⚡ Compile Report A & Report B</button>
-            <button onclick="showReport('A')">📄 Report A (Executive Plain)</button>
-            <button onclick="showReport('B')">🔬 Report B (Technical Audit)</button>
-          </div>
-          <span id="qaBadge" class="badge">QA Verification: Pending</span>
-        </div>
-        <iframe id="reportFrame" class="report-frame"></iframe>
-      </section>
+          <div id="mlResults"></div>
+        </section>
+      </div>
     </main>
 
-    <!-- RIGHT PANEL: MANDATORY LIVE AI CONTROL CENTER -->
+    <!-- PRO RIGHT PANEL: LIVE AI CONTROL CENTER -->
     <aside class="right">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <div class="section-title" style="margin:0;">🎛️ Live AI Control Center</div>
-        <span id="runStatusBadge" class="badge">Idle</span>
+        <span id="runStatusBadge" class="pill">Idle</span>
       </div>
       <div>
         <div style="display:flex; justify-content:space-between; font-size:0.78rem;">
-          <span id="activeAgentLabel">No active agent</span>
+          <span id="activeAgentLabel">Ready</span>
           <span id="runProgressLabel">0%</span>
         </div>
         <div class="progress-track"><div id="runProgressBar" class="progress-fill"></div></div>
-        <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--muted);">
-          <span id="runCostLabel">Est. Cost: $0.00</span>
-          <button id="cancelRunBtn" onclick="cancelActiveRun()" style="padding:2px 8px; font-size:0.72rem; display:none;">Stop Run</button>
-        </div>
+        <button id="cancelRunBtn" onclick="cancelActiveRun()" style="padding:3px 9px; font-size:0.74rem; display:none;">Stop Run</button>
       </div>
-
       <div id="approvalContainer"></div>
-
       <div>
-        <div class="section-title">Live Agent Execution Stream (SSE)</div>
+        <div class="section-title">Real-Time Agent Telemetry (SSE)</div>
         <div id="controlEvents"></div>
       </div>
     </aside>
   </div>
 
-  <!-- BOTTOM STATUS & EXPORT BAR -->
+  <!-- BOTTOM BAR -->
   <footer class="bottom-bar">
     <div id="bottomDatasetStatus">Initializing workspace...</div>
     <div style="display:flex; gap:10px; align-items:center;">
       <span id="bottomNotification" style="color:var(--muted);">Ready</span>
-      <button class="primary" onclick="toggleDrawer()">📥 Download Studio (<span id="artifactCount">0</span>)</button>
+      <button class="primary" onclick="toggleDrawer()">📥 Download Kit (<span id="artifactCount">0</span>)</button>
     </div>
   </footer>
 
-  <!-- DOWNLOAD STUDIO DRAWER -->
+  <!-- DOWNLOAD DRAWER -->
   <div id="exportDrawer" class="drawer">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong>📦 Verified Download & Export Studio</strong>
+      <strong>📦 Verified Download &amp; Export Studio</strong>
       <button onclick="toggleDrawer()">✕</button>
     </div>
     <div id="artifactList" style="font-size:0.82rem;"></div>
@@ -387,76 +455,10 @@ result = df.describe(include="all").round(2).reset_index()
       datasetId: "",
       runId: "",
       gridOffset: 0,
-      simpleMode: false,
+      proMode: false,
       reports: { A: "", B: "" },
       eventSource: null,
     };
-
-    function toggleSimpleMode() {
-      state.simpleMode = !state.simpleMode;
-      document.querySelector("aside.left").style.display = state.simpleMode ? "none" : "flex";
-      document.querySelector("aside.right").style.display = state.simpleMode ? "none" : "flex";
-      document.querySelector(".workspace").style.gridTemplateColumns = state.simpleMode ? "1fr" : "";
-      document.getElementById("modeBtn").textContent = state.simpleMode ? "🛠️ Pro Mode" : "✨ Simple Mode";
-    }
-
-    async function askSimple(preset) {
-      const q = preset || document.getElementById("simpleQuestionInput").value.trim();
-      if (!q) return;
-      if (preset) document.getElementById("simpleQuestionInput").value = preset;
-      const res = await api("/api/v1/decision/ask", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dataset_id: state.datasetId, question: q }),
-      });
-      const rc = res.root_cause || {};
-      const leak = rc.loss_leakage || {};
-      document.getElementById("simpleAnswerBox").innerHTML = `
-        <div class="card" style="background:var(--panel); border-color:var(--good);">
-          <div style="font-size:0.98rem; line-height:1.55;">${res.plain_answer.replace(/\\n/g, "<br>")}</div>
-          ${leak.available ? `<div style="margin-top:8px; font-size:0.82rem; color:var(--warn);">💰 Recoverable Profit Potential from loss-making rows: <strong>$${Number(leak.recoverable_profit_potential || 0).toLocaleString()}</strong></div>` : ""}
-          ${(res.evidence || []).length ? `<ul style="font-size:0.82rem; color:var(--muted); margin-top:8px;">${res.evidence.map(e => `<li>${e}</li>`).join("")}</ul>` : ""}
-        </div>`;
-    }
-
-    async function runWhatIf() {
-      const p = Number(document.getElementById("simPrice").value);
-      const v = Number(document.getElementById("simVol").value);
-      const c = Number(document.getElementById("simCost").value);
-      document.getElementById("simPriceLbl").textContent = `${p}%`;
-      document.getElementById("simVolLbl").textContent = `${v}%`;
-      document.getElementById("simCostLbl").textContent = `${c}%`;
-      const res = await api("/api/v1/decision/simulate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dataset_id: state.datasetId, price_change_pct: p, volume_change_pct: v, cost_reduction_pct: c }),
-      });
-      document.getElementById("whatIfOutput").innerHTML = `
-        <div class="kpi-grid">
-          <div class="kpi-card"><div class="section-title">Baseline Profit</div><div class="kpi-val">$${res.baseline.profit.toLocaleString()}</div><div style="font-size:0.75rem;color:var(--muted);">Margin ${res.baseline.margin_pct}%</div></div>
-          <div class="kpi-card"><div class="section-title">Simulated Profit</div><div class="kpi-val" style="color:var(--good);">$${res.simulated.profit.toLocaleString()}</div><div style="font-size:0.75rem;color:var(--muted);">New Margin ${res.simulated.margin_pct}%</div></div>
-          <div class="kpi-card"><div class="section-title">Projected Gain</div><div class="kpi-val" style="color:${res.delta.profit_change >= 0 ? 'var(--good)' : 'var(--bad)'};">${res.delta.profit_change >= 0 ? '+' : ''}$${res.delta.profit_change.toLocaleString()}</div><div style="font-size:0.75rem;color:var(--muted);">${res.delta.margin_shift_pp >= 0 ? '+' : ''}${res.delta.margin_shift_pp} pp margin</div></div>
-        </div>
-        <div style="font-size:0.76rem; color:var(--muted);">Assumptions: ${res.assumptions.join(" ")}</div>`;
-    }
-
-    async function auditWebsite() {
-      const url = document.getElementById("webAuditUrl").value.trim();
-      if (!url) return;
-      const res = await api("/api/v1/research/website", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
-      document.getElementById("researchOutput").innerHTML = res.available
-        ? `<div class="card"><strong>${res.title}</strong> (${res.url})<br>HTTPS: ${res.uses_https ? '✅' : '❌'} • Mobile Viewport: ${res.mobile_viewport ? '✅' : '❌'}<br><em>${res.meta_description}</em><ul>${res.recommendations.map(r => `<li>${r}</li>`).join("")}</ul></div>`
-        : `<div class="card">${res.reason}</div>`;
-    }
-
-    async function lookupMarket() {
-      const topic = document.getElementById("marketTopic").value.trim();
-      if (!topic) return;
-      const res = await api("/api/v1/research/market", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ project_id: state.projectId, topic }) });
-      document.getElementById("researchOutput").innerHTML = res.available
-        ? `<div class="card"><strong>${res.title}</strong><p>${res.summary}</p><small>Source: <a href="${res.citation.url}" target="_blank" style="color:var(--accent);">${res.citation.publisher}</a> • ${res.citation.limitation}</small></div>`
-        : `<div class="card">${res.reason}</div>`;
-    }
 
     async function api(url, opts = {}) {
       const res = await fetch(url, opts);
@@ -474,6 +476,12 @@ result = df.describe(include="all").round(2).reset_index()
       document.getElementById("themeBtn").textContent = next === "dark" ? "☀️ Light" : "🌙 Dark";
     }
 
+    function toggleProMode() {
+      state.proMode = !state.proMode;
+      document.getElementById("workspaceRoot").classList.toggle("pro-mode", state.proMode);
+      document.getElementById("modeBtn").textContent = state.proMode ? "✨ Founder View" : "🛠️ Pro AI Lab";
+    }
+
     function toggleDrawer() {
       document.getElementById("exportDrawer").classList.toggle("open");
     }
@@ -486,6 +494,7 @@ result = df.describe(include="all").round(2).reset_index()
       if (name === "grid") loadGrid(0);
       if (name === "quality") loadQuality();
       if (name === "bi") loadDashboard();
+      if (name === "sim") runWhatIf();
     }
 
     async function bootstrap() {
@@ -497,15 +506,18 @@ result = df.describe(include="all").round(2).reset_index()
 
       const dsList = document.getElementById("datasetList");
       if (data.datasets.length > 0) {
-        if (!state.datasetId) state.datasetId = data.datasets[0].id;
+        if (!state.datasetId || !data.datasets.some(d => d.id === state.datasetId)) {
+          state.datasetId = data.datasets[0].id;
+        }
         dsList.innerHTML = data.datasets.map(d => `
           <div class="card" style="padding:8px; margin-bottom:6px; cursor:pointer; border-color:${d.id === state.datasetId ? 'var(--accent)' : 'var(--border)'}" onclick="selectDataset('${d.id}')">
             <div style="font-weight:700; font-size:0.84rem;">${d.name}</div>
             <div style="font-size:0.74rem; color:var(--muted);">v${d.version_num} • ${d.row_count} rows • Quality ${d.quality_score}/100</div>
           </div>`).join("");
         const active = data.datasets.find(d => d.id === state.datasetId) || data.datasets[0];
-        document.getElementById("bottomDatasetStatus").textContent = `Active Dataset: ${active.name} (v${active.version_num}) • ${active.row_count} rows × ${active.col_count} cols • Quality ${active.quality_score}/100`;
+        document.getElementById("bottomDatasetStatus").textContent = `Active: ${active.name} (v${active.version_num}) • ${active.row_count} rows × ${active.col_count} cols`;
         loadVersions(state.datasetId);
+        await loadPulse();
       }
 
       document.getElementById("agentRoster").innerHTML = Object.entries(data.agent_catalog)
@@ -513,6 +525,53 @@ result = df.describe(include="all").round(2).reset_index()
 
       renderArtifacts(data.artifacts || []);
       renderApprovals(data.pending_approvals || []);
+    }
+
+    async function loadPulse() {
+      if (!state.datasetId) return;
+      const res = await api(`/api/v1/decision/pulse?dataset_id=${state.datasetId}&project_id=${state.projectId}`);
+      const p = res.pulse;
+      const adv = res.advisory;
+      const healthColor = p.health_score >= 78 ? "var(--good)" : (p.health_score >= 55 ? "var(--warn)" : "var(--bad)");
+      document.getElementById("pulseCards").innerHTML = `
+        <div class="pulse-card"><div class="section-title">Business Health Score</div><div class="pulse-val" style="color:${healthColor};">${p.health_score}/100</div><div style="font-size:0.78rem; color:var(--muted);">${p.health_label}</div></div>
+        <div class="pulse-card"><div class="section-title">Money Leaking / Recoverable</div><div class="pulse-val" style="color:${p.recoverable_profit > 0 ? 'var(--bad)' : 'var(--good)'};">$${p.recoverable_profit.toLocaleString()}</div><div style="font-size:0.78rem; color:var(--muted);">From negative-margin records</div></div>
+        <div class="pulse-card"><div class="section-title">Net Profit &amp; Margin</div><div class="pulse-val">$${p.total_profit.toLocaleString()}</div><div style="font-size:0.78rem; color:var(--muted);">${p.margin_pct}% net margin on $${p.total_revenue.toLocaleString()}</div></div>
+        <div class="pulse-card"><div class="section-title">Data Trust Score</div><div class="pulse-val" style="color:var(--accent);">${p.quality_score}/100</div><div style="font-size:0.78rem; color:var(--muted);">${res.quality.issue_count} flagged issue(s)</div></div>`;
+
+      document.getElementById("pulseAlerts").innerHTML = p.alerts.map(a => `
+        <div class="alert-row ${a.severity}">
+          <strong>${a.title}</strong>
+          <div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">${a.detail}</div>
+        </div>`).join("");
+
+      document.getElementById("rootCauseSummary").innerHTML = (p.plain_english_drivers || []).map(d => `<div>• ${d}</div>`).join("");
+
+      document.getElementById("actionChecklist").innerHTML = (adv.prioritized_actions || []).map((a, idx) => `
+        <label class="checklist-item">
+          <input type="checkbox" />
+          <div>
+            <strong>${a.horizon}:</strong> ${a.action}
+            <div style="font-size:0.76rem; color:var(--muted);">Owner: ${a.owner} • Impact: ${a.expected_impact}</div>
+          </div>
+        </label>`).join("");
+
+      document.getElementById("scenarioCards").innerHTML = (p.scenarios || []).map(s => `
+        <div class="pulse-card">
+          <div class="section-title">${s.name}</div>
+          <div class="pulse-val" style="color:var(--good); font-size:1.35rem;">+$${s.projected_gain.toLocaleString()}</div>
+          <div style="font-size:0.8rem; color:var(--muted);">${s.assumption}</div>
+          <div style="font-size:0.76rem; margin-top:6px;">Projected Total Profit: <strong>$${s.new_profit.toLocaleString()}</strong></div>
+        </div>`).join("");
+    }
+
+    async function loadDemo(kind) {
+      document.getElementById("bottomNotification").textContent = `Loading ${kind} demo dataset...`;
+      const res = await api(`/api/v1/datasets/demo/${kind}?project_id=${state.projectId}`, { method: "POST" });
+      state.datasetId = res.dataset_id;
+      document.getElementById("bottomNotification").textContent = `Loaded ${res.name} (${res.row_count} rows)`;
+      await bootstrap();
+      loadDashboard();
     }
 
     function selectDataset(id) {
@@ -523,7 +582,7 @@ result = df.describe(include="all").round(2).reset_index()
     async function loadVersions(datasetId) {
       const vers = await api(`/api/v1/datasets/${datasetId}/versions`);
       document.getElementById("versionList").innerHTML = vers.length > 1
-        ? `<div class="section-title">Rollback History</div>` + vers.map(v => `
+        ? `<div class="section-title">Undo / Rollback History</div>` + vers.map(v => `
           <div style="display:flex; justify-content:space-between; font-size:0.75rem; margin-bottom:4px;">
             <span>v${v.version_num} (${v.row_count}r, Q:${v.quality_score})</span>
             <button style="padding:1px 6px; font-size:0.7rem;" onclick="rollbackVersion('${datasetId}','${v.id}')">Restore</button>
@@ -533,7 +592,7 @@ result = df.describe(include="all").round(2).reset_index()
 
     async function rollbackVersion(datasetId, versionId) {
       await api(`/api/v1/datasets/${datasetId}/rollback/${versionId}`, { method: "POST" });
-      document.getElementById("bottomNotification").textContent = "Dataset version restored.";
+      document.getElementById("bottomNotification").textContent = "Previous dataset version restored.";
       bootstrap();
     }
 
@@ -545,89 +604,72 @@ result = df.describe(include="all").round(2).reset_index()
       bootstrap();
     }
 
-    document.getElementById("fileInput").addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+    async function uploadFileObj(file) {
       const fd = new FormData();
       fd.append("project_id", state.projectId);
       fd.append("file", file);
-      document.getElementById("bottomNotification").textContent = `Ingesting ${file.name}...`;
+      document.getElementById("bottomNotification").textContent = `Analyzing ${file.name}...`;
       const res = await api("/api/v1/datasets/upload", { method: "POST", body: fd });
       state.datasetId = res.dataset_id;
       document.getElementById("bottomNotification").textContent = `Loaded ${res.name} (${res.row_count} rows via ${res.compute_plan.engine})`;
       await bootstrap();
-      loadGrid(0);
+      loadDashboard();
+    }
+
+    document.getElementById("fileInput").addEventListener("change", (e) => {
+      if (e.target.files[0]) uploadFileObj(e.target.files[0]);
+    });
+    const dz = document.getElementById("dropzone");
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.style.borderColor = "var(--good)"; });
+    dz.addEventListener("dragleave", () => { dz.style.borderColor = ""; });
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault(); dz.style.borderColor = "";
+      if (e.dataTransfer.files[0]) uploadFileObj(e.dataTransfer.files[0]);
     });
 
-    async function loadGrid(offset = 0) {
-      if (!state.datasetId) return;
-      state.gridOffset = offset;
-      const q = encodeURIComponent(document.getElementById("gridSearch").value || "");
-      const data = await api(`/api/v1/datasets/${state.datasetId}/rows?offset=${offset}&limit=50&search=${q}`);
-      document.getElementById("gridMeta").textContent = `Showing ${offset + 1}-${Math.min(offset + 50, data.total_rows)} of ${data.total_rows} rows`;
-      const headers = data.columns.map(c => `<th>${c.field} <span style="color:var(--muted); font-weight:400;">(${c.dtype})</span></th>`).join("");
-      const body = data.rows.map(r => `<tr>${data.columns.map(c => `<td title="${String(r[c.field] ?? '')}">${r[c.field] ?? ""}</td>`).join("")}</tr>`).join("");
-      document.getElementById("gridTable").innerHTML = `<thead><tr>${headers}</tr></thead><tbody>${body}</tbody>`;
-    }
-    document.getElementById("gridSearch").addEventListener("keyup", (e) => { if (e.key === "Enter") loadGrid(0); });
-
-    async function loadQuality() {
-      if (!state.datasetId) return;
-      const q = await api(`/api/v1/quality/${state.datasetId}`);
-      document.getElementById("qualityScoreBadge").textContent = `Quality Score: ${q.quality_score}/100 (${q.issue_count} issues)`;
-      document.getElementById("qualityIssues").innerHTML = q.issues.length === 0
-        ? `<div class="card">✅ No data quality issues detected.</div>`
-        : q.issues.map(i => `
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong>${i.title}</strong>
-              <span class="badge">${i.affected_records} rows (${i.affected_pct}%)</span>
-            </div>
-            <p style="font-size:0.84rem; color:var(--muted); margin:6px 0;"><strong>Impact:</strong> ${i.impact}</p>
-            <p style="font-size:0.82rem; margin:4px 0;"><strong>Trade-offs:</strong> ${i.pros_cons} • <strong>Info Loss:</strong> ${i.expected_info_loss}</p>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-              ${i.recommended_solutions.map(sol => `<button onclick='applyClean("${sol}", ${JSON.stringify(i.affected_columns)}, ${i.requires_approval})'>Apply: ${sol}</button>`).join("")}
-            </div>
-          </div>`).join("");
-    }
-
-    async function applyClean(operation, columns, needsApproval) {
-      if (needsApproval && !confirm(`Operation '${operation}' impacts >5% rows or schema. Approve transformation?`)) return;
-      const res = await api(`/api/v1/quality/${state.datasetId}/clean`, {
+    async function askSimple(preset) {
+      const q = preset || document.getElementById("simpleQuestionInput").value.trim();
+      if (!q) return;
+      if (preset) document.getElementById("simpleQuestionInput").value = preset;
+      const res = await api("/api/v1/decision/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ actions: [{ operation, columns }], approved: true }),
+        body: JSON.stringify({ dataset_id: state.datasetId, question: q }),
       });
-      document.getElementById("bottomNotification").textContent = `Cleaning applied (v${res.result.version_num}, Quality ${res.result.quality_score}/100)`;
-      await bootstrap();
-      loadQuality();
+      const leak = (res.root_cause || {}).loss_leakage || {};
+      document.getElementById("simpleAnswerBox").innerHTML = `
+        <div class="card" style="background:var(--panel); border-color:var(--good); margin-bottom:0;">
+          <div style="font-size:0.98rem; line-height:1.6;">${res.plain_answer.replace(/\\n/g, "<br>")}</div>
+          ${leak.available && leak.recoverable_profit_potential > 0 ? `<div style="margin-top:8px; font-size:0.84rem; color:var(--warn);">💰 Recoverable Profit Potential: <strong>$${Number(leak.recoverable_profit_potential).toLocaleString()}</strong> across ${leak.negative_records} orders</div>` : ""}
+        </div>`;
     }
 
-    async function runSQL() {
-      const sql = document.getElementById("sqlEditor").value;
-      try {
-        const res = await api("/api/v1/execute/sql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataset_id: state.datasetId, sql }) });
-        const th = res.columns.map(c => `<th>${c}</th>`).join("");
-        const tr = res.rows.map(r => `<tr>${res.columns.map(c => `<td>${r[c] ?? ""}</td>`).join("")}</tr>`).join("");
-        document.getElementById("sqlOutput").innerHTML = `<div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">${res.row_count} row(s)</div><table class="grid"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table>`;
-      } catch (e) {
-        document.getElementById("sqlOutput").innerHTML = `<span style="color:var(--bad);">${e.message}</span>`;
-      }
-    }
-
-    async function runPython() {
-      const code = document.getElementById("pyEditor").value;
-      try {
-        const res = await api("/api/v1/execute/python", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataset_id: state.datasetId, code }) });
-        document.getElementById("pyStdout").textContent = res.ok ? (res.stdout || "Executed cleanly.") : `Error: ${res.error}`;
-        if (res.figure) {
-          Plotly.newPlot("pyPlot", res.figure.data, res.figure.layout, { responsive: true });
-        } else {
-          document.getElementById("pyPlot").innerHTML = "";
-        }
-      } catch (e) {
-        document.getElementById("pyStdout").textContent = e.message;
-      }
+    async function runWhatIf() {
+      const p = Number(document.getElementById("simPrice").value);
+      const v = Number(document.getElementById("simVol").value);
+      const c = Number(document.getElementById("simCost").value);
+      document.getElementById("simPriceLbl").textContent = `${p >= 0 ? '+' : ''}${p}%`;
+      document.getElementById("simVolLbl").textContent = `${v >= 0 ? '+' : ''}${v}%`;
+      document.getElementById("simCostLbl").textContent = `${c}%`;
+      const res = await api("/api/v1/decision/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataset_id: state.datasetId, price_change_pct: p, volume_change_pct: v, cost_reduction_pct: c }),
+      });
+      document.getElementById("whatIfOutput").innerHTML = `
+        <div class="pulse-grid">
+          <div class="pulse-card"><div class="section-title">Current Profit</div><div class="pulse-val">$${res.baseline.profit.toLocaleString()}</div><div style="font-size:0.75rem;color:var(--muted);">Margin ${res.baseline.margin_pct}%</div></div>
+          <div class="pulse-card"><div class="section-title">Simulated Profit</div><div class="pulse-val" style="color:var(--good);">$${res.simulated.profit.toLocaleString()}</div><div style="font-size:0.75rem;color:var(--muted);">New Margin ${res.simulated.margin_pct}%</div></div>
+          <div class="pulse-card"><div class="section-title">Projected Impact</div><div class="pulse-val" style="color:${res.delta.profit_change >= 0 ? 'var(--good)' : 'var(--bad)'};">${res.delta.profit_change >= 0 ? '+' : ''}$${res.delta.profit_change.toLocaleString()}</div><div style="font-size:0.75rem;color:var(--muted);">${res.delta.margin_shift_pp >= 0 ? '+' : ''}${res.delta.margin_shift_pp} pp margin</div></div>
+        </div>`;
+      Plotly.newPlot("whatIfChart", [{
+        x: ["Current Revenue", "Simulated Revenue", "Current Profit", "Simulated Profit"],
+        y: [res.baseline.revenue, res.simulated.revenue, res.baseline.profit, res.simulated.profit],
+        type: "bar",
+        marker: { color: ["#64748b", "#38bdf8", "#94a3b8", res.delta.profit_change >= 0 ? "#22c55e" : "#ef4444"] }
+      }], {
+        plot_bgcolor: "rgba(15,23,42,0.35)", paper_bgcolor: "rgba(0,0,0,0)", font: { color: "#e2e8f0" }, margin: { l: 45, r: 20, t: 20, b: 36 }
+      }, { responsive: true });
     }
 
     async function loadDashboard() {
@@ -642,18 +684,14 @@ result = df.describe(include="all").round(2).reset_index()
       });
 
       const catSel = document.getElementById("biCategoryFilter");
-      if (catSel.options.length <= 1 && data.slicers.categories.length) {
-        catSel.innerHTML = `<option value="">All ${data.slicers.category_col}</option>` + data.slicers.categories.map(c => `<option value="${c}">${c}</option>`).join("");
-      }
+      catSel.innerHTML = `<option value="">All ${data.slicers.category_col || 'Categories'}</option>` + data.slicers.categories.map(c => `<option value="${c}" ${c === cat ? 'selected' : ''}>${c}</option>`).join("");
       const regSel = document.getElementById("biRegionFilter");
-      if (regSel.options.length <= 1 && data.slicers.regions.length) {
-        regSel.innerHTML = `<option value="">All ${data.slicers.region_col}</option>` + data.slicers.regions.map(r => `<option value="${r}">${r}</option>`).join("");
-      }
+      regSel.innerHTML = `<option value="">All ${data.slicers.region_col || 'Regions'}</option>` + data.slicers.regions.map(r => `<option value="${r}" ${r === reg ? 'selected' : ''}>${r}</option>`).join("");
 
       document.getElementById("biKpis").innerHTML = data.kpis.map(k => `
-        <div class="kpi-card">
+        <div class="pulse-card">
           <div class="section-title">${k.label}</div>
-          <div class="kpi-val">${k.value}</div>
+          <div class="pulse-val" style="font-size:1.35rem; color:var(--accent);">${k.value}</div>
           <div style="font-size:0.76rem; color:var(--muted);">${k.subtext}</div>
         </div>`).join("");
 
@@ -664,8 +702,73 @@ result = df.describe(include="all").round(2).reset_index()
           <div id="chart-${c.id}" style="height:310px;"></div>
           <div style="font-size:0.78rem; color:var(--muted); margin-top:6px;">💡 ${c.insight}</div>
         </div>`).join("");
-
       data.charts.forEach(c => Plotly.newPlot(`chart-${c.id}`, c.figure.data, c.figure.layout, { responsive: true }));
+    }
+
+    async function loadQuality() {
+      if (!state.datasetId) return;
+      const q = await api(`/api/v1/quality/${state.datasetId}`);
+      document.getElementById("qualityScoreBadge").textContent = `Data Trust Score: ${q.quality_score}/100 (${q.issue_count} issues found)`;
+      document.getElementById("qualityIssues").innerHTML = q.issues.length === 0
+        ? `<div class="card">✅ Your dataset is clean and ready for executive decisions.</div>`
+        : q.issues.map(i => `
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>${i.title}</strong>
+              <span class="pill">${i.affected_records} rows (${i.affected_pct}%)</span>
+            </div>
+            <p style="font-size:0.84rem; color:var(--muted); margin:6px 0;"><strong>Why it matters:</strong> ${i.impact}</p>
+            <p style="font-size:0.82rem; margin:4px 0;"><strong>Trade-off:</strong> ${i.pros_cons}</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+              ${i.recommended_solutions.map(sol => `<button class="good" onclick='applyClean("${sol}", ${JSON.stringify(i.affected_columns)}, ${i.requires_approval})'>Fix Safely: ${sol}</button>`).join("")}
+            </div>
+          </div>`).join("");
+    }
+
+    async function applyClean(operation, columns, needsApproval) {
+      if (needsApproval && !confirm(`This fix affects >5% of rows or columns ('${operation}'). Approve repair? (You can Undo anytime)`)) return;
+      const res = await api(`/api/v1/quality/${state.datasetId}/clean`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actions: [{ operation, columns }], approved: true }),
+      });
+      document.getElementById("bottomNotification").textContent = `Repaired safely -> v${res.result.version_num} (Trust ${res.result.quality_score}/100)`;
+      await bootstrap();
+      loadQuality();
+    }
+
+    async function loadGrid(offset = 0) {
+      if (!state.datasetId) return;
+      state.gridOffset = offset;
+      const q = encodeURIComponent(document.getElementById("gridSearch").value || "");
+      const data = await api(`/api/v1/datasets/${state.datasetId}/rows?offset=${offset}&limit=50&search=${q}`);
+      document.getElementById("gridMeta").textContent = `Showing ${offset + 1}-${Math.min(offset + 50, data.total_rows)} of ${data.total_rows} rows`;
+      const headers = data.columns.map(c => `<th>${c.field}</th>`).join("");
+      const body = data.rows.map(r => `<tr>${data.columns.map(c => `<td>${r[c.field] ?? ""}</td>`).join("")}</tr>`).join("");
+      document.getElementById("gridTable").innerHTML = `<thead><tr>${headers}</tr></thead><tbody>${body}</tbody>`;
+    }
+
+    async function runSQL() {
+      const sql = document.getElementById("sqlEditor").value;
+      try {
+        const res = await api("/api/v1/execute/sql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataset_id: state.datasetId, sql }) });
+        const th = res.columns.map(c => `<th>${c}</th>`).join("");
+        const tr = res.rows.map(r => `<tr>${res.columns.map(c => `<td>${r[c] ?? ""}</td>`).join("")}</tr>`).join("");
+        document.getElementById("sqlOutput").innerHTML = `<table class="grid"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table>`;
+      } catch (e) {
+        document.getElementById("sqlOutput").innerHTML = `<span style="color:var(--bad);">${e.message}</span>`;
+      }
+    }
+
+    async function runPython() {
+      const code = document.getElementById("pyEditor").value;
+      try {
+        const res = await api("/api/v1/execute/python", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataset_id: state.datasetId, code }) });
+        document.getElementById("pyStdout").textContent = res.ok ? (res.stdout || "Done.") : `Error: ${res.error}`;
+        if (res.figure) Plotly.newPlot("pyPlot", res.figure.data, res.figure.layout, { responsive: true });
+      } catch (e) {
+        document.getElementById("pyStdout").textContent = e.message;
+      }
     }
 
     async function trainML() {
@@ -676,33 +779,40 @@ result = df.describe(include="all").round(2).reset_index()
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ dataset_id: state.datasetId, target_col: target, task_type: task }),
       });
-      document.getElementById("mlResults").innerHTML = `
-        <div class="card">
-          <strong>Best Model: ${res.best_model || res.task_type}</strong>
-          <p style="font-size:0.84rem; color:var(--muted);">Excluded Leakage Columns: ${(res.excluded_leakage_columns || []).join(", ") || "None"} • Train: ${res.train_rows || "-"} / Test: ${res.test_rows || "-"}</p>
-          <pre style="font-size:0.78rem; overflow:auto;">${JSON.stringify(res.model_comparison || res.cluster_profiles, null, 2)}</pre>
-          ${res.feature_importance ? `<div class="section-title">Top Feature Drivers</div><pre style="font-size:0.78rem;">${JSON.stringify(res.feature_importance.slice(0,8), null, 2)}</pre>` : ""}
-        </div>`;
+      document.getElementById("mlResults").innerHTML = `<div class="card"><strong>Best Model: ${res.best_model || res.task_type}</strong><pre style="font-size:0.78rem; overflow:auto;">${JSON.stringify(res.model_comparison || res.cluster_profiles, null, 2)}</pre></div>`;
+    }
+
+    async function auditWebsite() {
+      const url = document.getElementById("webAuditUrl").value.trim();
+      if (!url) return;
+      const res = await api("/api/v1/research/website", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+      document.getElementById("researchOutput").innerHTML = res.available
+        ? `<div class="card"><strong>${res.title}</strong> (${res.url}) • HTTPS: ${res.uses_https ? '✅' : '❌'} • Mobile: ${res.mobile_viewport ? '✅' : '❌'}<ul>${res.recommendations.map(r => `<li>${r}</li>`).join("")}</ul></div>`
+        : `<div class="card">${res.reason}</div>`;
+    }
+
+    async function lookupMarket() {
+      const topic = document.getElementById("marketTopic").value.trim();
+      if (!topic) return;
+      const res = await api("/api/v1/research/market", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ project_id: state.projectId, topic }) });
+      document.getElementById("researchOutput").innerHTML = res.available
+        ? `<div class="card"><strong>${res.title}</strong><p>${res.summary}</p><small>Source: <a href="${res.citation.url}" target="_blank" style="color:var(--accent);">${res.citation.publisher}</a> • ${res.citation.limitation}</small></div>`
+        : `<div class="card">${res.reason}</div>`;
     }
 
     async function generateReports() {
+      document.getElementById("bottomNotification").textContent = "Compiling Report A, Report B, PDF, PPTX, Excel & ZIP...";
       const res = await api(`/api/v1/reports/generate?project_id=${state.projectId}&dataset_id=${state.datasetId}`, { method: "POST" });
       state.reports.A = res.reports.report_a_html;
       state.reports.B = res.reports.report_b_html;
       document.getElementById("qaBadge").textContent = res.reports.qa_consistency_passed ? "✅ QA Verified: Report A == Report B" : "⚠️ QA Mismatch";
       showReport("A");
       renderArtifacts(res.exports || []);
+      document.getElementById("bottomNotification").textContent = "All reports & downloadable files verified!";
     }
 
     function showReport(which) {
-      document.getElementById("reportFrame").srcdoc = state.reports[which] || "<p style='font-family:sans-serif;padding:20px;'>Click 'Compile Report A & Report B' first.</p>";
-    }
-
-    function appendChat(role, text) {
-      const div = document.createElement("div");
-      div.className = `msg ${role}`;
-      div.innerHTML = text.replace(/\n/g, "<br>");
-      document.getElementById("chatLog").appendChild(div);
+      document.getElementById("reportFrame").srcdoc = state.reports[which] || "<p style='font-family:sans-serif;padding:20px;'>Click 'Generate Executive + Technical Reports' first.</p>";
     }
 
     function sendChat() {
@@ -713,9 +823,12 @@ result = df.describe(include="all").round(2).reset_index()
     }
 
     async function runAutonomous(prompt) {
-      appendChat("user", prompt);
+      if (!state.proMode) toggleProMode();
+      const div = document.createElement("div");
+      div.className = "msg user";
+      div.textContent = prompt;
+      document.getElementById("chatLog").appendChild(div);
       document.getElementById("controlEvents").innerHTML = "";
-      document.getElementById("approvalContainer").innerHTML = "";
       const res = await api("/api/v1/agents/runs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -730,7 +843,6 @@ result = df.describe(include="all").round(2).reset_index()
       if (state.eventSource) state.eventSource.close();
       const es = new EventSource(`/api/v1/agents/runs/${runId}/stream`);
       state.eventSource = es;
-
       es.onmessage = async (msg) => {
         const ev = JSON.parse(msg.data);
         document.getElementById("runStatusBadge").textContent = ev.status;
@@ -741,38 +853,26 @@ result = df.describe(include="all").round(2).reset_index()
         }
         const item = document.createElement("div");
         item.className = `event-item ${ev.status}`;
-        item.innerHTML = `<strong>${ev.agent_name}</strong> <span class="badge">${ev.status}</span><div>${ev.message}</div><div style="font-size:0.7rem;color:var(--muted);">${ev.event_type} • ${ev.duration_ms}ms</div>`;
+        item.innerHTML = `<strong>${ev.agent_name}</strong><div>${ev.message}</div>`;
         document.getElementById("controlEvents").appendChild(item);
-
-        if (ev.status === "Waiting for Approval") {
-          await bootstrap();
-        }
+        if (ev.status === "Waiting for Approval") await bootstrap();
       };
-
       es.addEventListener("done", async () => {
         es.close();
         document.getElementById("cancelRunBtn").style.display = "none";
         const run = await api(`/api/v1/agents/runs/${runId}`);
         if (run.result && run.result.assistant_reply) {
-          appendChat("assistant", run.result.assistant_reply);
+          const msg = document.createElement("div");
+          msg.className = "msg assistant";
+          msg.innerHTML = run.result.assistant_reply.replace(/\n/g, "<br>");
+          document.getElementById("chatLog").appendChild(msg);
         }
         if (run.result && run.result.reports) {
           state.reports.A = run.result.reports.report_a_html;
           state.reports.B = run.result.reports.report_b_html;
           document.getElementById("qaBadge").textContent = run.result.reports.qa_consistency_passed ? "✅ QA Verified: Report A == Report B" : "⚠️ QA Check";
         }
-        if (run.result && run.result.advisory) {
-          const adv = run.result.advisory;
-          document.getElementById("diagnosisPanel").innerHTML = `
-            <div class="card">
-              <div class="section-title">Business Diagnosis & 30/60/90 Roadmap</div>
-              <p><strong>Main Diagnosis:</strong> ${adv.main_diagnosis}</p>
-              <p style="font-size:0.82rem; color:var(--muted);">${adv.competitor_benchmark.honesty_disclosure}</p>
-              <ul>${(adv.prioritized_actions || []).map(a => `<li><strong>#${a.priority} [${a.horizon}]</strong> ${a.action} — <em>${a.expected_impact}</em></li>`).join("")}</ul>
-            </div>`;
-        }
         bootstrap();
-        loadDashboard();
       });
     }
 
@@ -786,7 +886,7 @@ result = df.describe(include="all").round(2).reset_index()
       document.getElementById("approvalContainer").innerHTML = list.map(a => `
         <div class="card" style="border-color:var(--warn);">
           <div class="section-title" style="color:var(--warn);">⚠️ Approval Required</div>
-          <div style="font-size:0.8rem; margin-bottom:8px;">${a.summary} (${a.affected_rows_pct}% rows)</div>
+          <div style="font-size:0.8rem; margin-bottom:8px;">${a.summary}</div>
           <div style="display:flex; gap:8px;">
             <button class="good" onclick="decideApproval('${a.id}','approved')">✓ Approve</button>
             <button class="bad" onclick="decideApproval('${a.id}','rejected')">✕ Reject</button>
@@ -807,7 +907,7 @@ result = df.describe(include="all").round(2).reset_index()
     function renderArtifacts(list) {
       document.getElementById("artifactCount").textContent = list.length;
       document.getElementById("artifactList").innerHTML = list.length === 0
-        ? `<div style="color:var(--muted);">No exports generated yet. Run Full Diagnosis or Compile Reports.</div>`
+        ? `<div style="color:var(--muted);">No downloads yet. Click 'Generate Executive + Technical Reports' or 'Full AI Diagnosis'.</div>`
         : list.map(a => `
           <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">
             <div>

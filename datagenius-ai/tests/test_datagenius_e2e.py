@@ -276,6 +276,16 @@ def test_fastapi_endpoints_and_orchestrator(tmp_path: Path, monkeypatch: pytest.
     assert sim_data["simulated"]["revenue"] > sim_data["baseline"]["revenue"]
     assert sim_data["delta"]["profit_change"] > 0
 
+    r_pulse = client.get(f"/api/v1/decision/pulse?dataset_id={ds_id}&project_id={boot['active_project_id']}")
+    assert r_pulse.status_code == 200
+    pulse_data = r_pulse.json()
+    assert 0 <= pulse_data["pulse"]["health_score"] <= 100
+    assert len(pulse_data["pulse"]["scenarios"]) == 3
+
+    r_demo = client.post(f"/api/v1/datasets/demo/saas?project_id={boot['active_project_id']}")
+    assert r_demo.status_code == 200
+    assert r_demo.json()["row_count"] >= 200
+
 
 def test_decision_intelligence_root_cause_and_what_if() -> None:
     from datagenius_ai.engines.decision_intel import (

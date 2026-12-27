@@ -318,11 +318,21 @@ def answer_plain_english_question(
 
     if not answer:
         kpis = eda["kpis"]
+        # Even without a Profit column, surface top cost/outlier/performance insights honestly
+        segments = eda.get("segments", [])
+        extra = ""
+        if segments and cat_col and sales_col:
+            top_s = segments[0]
+            bot_s = segments[-1]
+            extra = (
+                f" Highest total {sales_col} is in **{top_s[cat_col]}** (${top_s[f'{sales_col}_sum']:,.2f}), "
+                f"while **{bot_s[cat_col]}** is lowest (${bot_s[f'{sales_col}_sum']:,.2f})."
+            )
         answer = (
             f"Analyzed **{kpis['row_count']:,} records** across **{kpis['col_count']} columns**. "
             f"Total {sales_col or 'primary metric'} is **${kpis['total_primary_metric']:,.2f}**, "
             f"profit is **${kpis['total_profit']:,.2f}** ({kpis['profit_margin_pct']:.1f}% margin), "
-            f"and data quality is **{quality['quality_score']}/100**."
+            f"and data quality is **{quality['quality_score']}/100**.{extra}"
         )
         evidence_points.extend(root_cause.get("plain_english_summary", []))
 
@@ -332,3 +342,99 @@ def answer_plain_english_question(
         "evidence": evidence_points[:6],
         "root_cause": root_cause,
     }
+
+
+def build_business_health_pulse(
+    df: pd.DataFrame,
+    eda: dict[str, Any],
+    quality: dict[str, Any],
+    root_cause: dict[str, Any],
+) -> dict[str, Any]:
+    """Compute founder-friendly Business Health Score, 3 recovery scenarios, and urgent alerts."""
+    kpis = eda["kpis"]
+    roles = eda["roles"]
+    leak = root_cause.get("loss_leakage", {})
+    conc = root_cause.get("concentration_risk", {})
+    drivers = root_cause.get("period_drivers", {})
+
+    total_rev = float(kpis.get("total_primary_metric", 0.0))
+    total_profit = float(kpis.get("total_profit", 0.0))
+    margin_pct = float(kpis.get("profit_margin_pct", 0.0))
+    quality_score = float(quality.get("quality_score", 100.0))
+    recoverable = float(leak.get("recoverable_profit_potential", 0.0))
+
+    # Composite Business Health Score (0-100): Data Trust (35%) + Profitability/Balance (40%) + Stability (25%)
+    trust_pts = (quality_score / 100.0) * 35.0
+    if roles.get("profit"):
+        margin_pts = max(0.0, min(40.0, (margin_pct + 5.0) * 1.3))
+    else:
+        margin_pts = 28.0
+    stability_pts = 25.0
+    if conc.get("available") and conc.get("risk_level") == "High":
+        stability_pts -= 10.0
+    if drivers.get("available") and drivers.get("revenue_change_pct", 0) < -5:
+        stability_pts -= 8.0
+    health_score = round(max(10.0, min(100.0, trust_pts + margin_pts + stability_pts)), 0)
+
+    # 3 Realistic Turnaround Scenarios (grounded in actual dataset baseline)
+    base_profit = total_profit if roles.get("profit") else total_rev * 0.15
+    scenarios = [
+        {
+            "name": "Conservative Fix",
+            "assumption": "Recover 35% of negative-margin losses + 3% cost trim",
+            "projected_gain": round(recoverable * 0.35 + total_rev * 0.015, 2),
+            "new_profit": round(base_profit + recoverable * 0.35 + total_rev * 0.015, 2),
+        },
+        {
+            "name": "Realistic Plan",
+            "assumption": "Recover 70% of loss leaks + 5% price/mix uplift on top segments",
+            "projected_gain": round(recoverable * 0.70 + total_rev * 0.035, 2),
+            "new_profit": round(base_profit + recoverable * 0.70 + total_rev * 0.035, 2),
+        },
+        {
+            "name": "Aggressive Growth",
+            "assumption": "Eliminate 100% negative-margin discounts + 10% volume growth",
+            "projected_gain": round(recoverable + total_rev * 0.06, 2),
+            "new_profit": round(base_profit + recoverable + total_rev * 0.06, 2),
+        },
+    ]
+
+    alerts: list[dict[str, str]] = []
+    if leak.get("negative_records", 0) > 0:
+        alerts.append({
+            "severity": "high",
+            "title": f"${recoverable:,.2f} Profit Leaking Across {leak['negative_records']} Orders",
+            "detail": f"Worst segment: {leak['worst_segments'][0]['segment']} ({leak['worst_segments'][0]['margin_pct']}% margin)." if leak.get("worst_segments") else "Negative-profit transactions detected.",
+        })
+    if conc.get("available") and conc.get("risk_level") in ("High", "Moderate"):
+        alerts.append({
+            "severity": "medium",
+            "title": f"{conc['risk_level']} Dependency on '{conc['top_entity']}' ({conc['top_share_pct']}%)",
+            "detail": f"Diversify revenue outside {conc['top_entity']} to protect cash flow.",
+        })
+    if quality.get("issue_count", 0) > 0:
+        alerts.append({
+            "severity": "medium",
+            "title": f"{quality['issue_count']} Data Mistakes May Distort Decisions",
+            "detail": f"Data Trust Score is {quality_score}/100. Use 'Fix My Data' to repair safely with Undo support.",
+        })
+    if not alerts:
+        alerts.append({
+            "severity": "low",
+            "title": "Healthy Baseline Operations Detected",
+            "detail": "No severe leaks or data errors found. Focus on top-segment growth experiments.",
+        })
+
+    return {
+        "health_score": int(health_score),
+        "health_label": "Strong" if health_score >= 78 else ("Needs Attention" if health_score >= 55 else "Critical Action Needed"),
+        "recoverable_profit": round(recoverable, 2),
+        "quality_score": quality_score,
+        "total_revenue": round(total_rev, 2),
+        "total_profit": round(total_profit, 2),
+        "margin_pct": round(margin_pct, 1),
+        "alerts": alerts,
+        "scenarios": scenarios,
+        "plain_english_drivers": root_cause.get("plain_english_summary", []),
+    }
+

@@ -24,7 +24,12 @@ from ..engines.advisory import diagnose_business_problem
 from ..engines.bi import build_dashboard_spec
 from ..engines.cleaning import commit_cleaned_version, preview_cleaning_impact, rollback_dataset_version
 from ..engines.compute import execute_duckdb_sql, query_grid_rows
-from ..engines.decision_intel import answer_plain_english_question, decompose_root_cause, simulate_what_if
+from ..engines.decision_intel import (
+    answer_plain_english_question,
+    build_business_health_pulse,
+    decompose_root_cause,
+    simulate_what_if,
+)
 from ..engines.eda import run_eda_suite
 from ..engines.exports import generate_all_exports
 from ..engines.ingestion import ingest_file
@@ -52,14 +57,76 @@ app.add_middleware(
 WEB_DIR = Path(__file__).resolve().parents[1] / "web"
 
 
+def _generate_demo_csv(kind: str, dest_path: Path) -> str:
+    """Create rich domain-specific demo datasets so founders can explore real business diagnostics immediately."""
+    import numpy as np
+
+    rng = np.random.default_rng(42)
+    if kind == "saas":
+        n = 240
+        dates = pd.date_range("2025-01-01", periods=n, freq="2D")
+        plans = rng.choice(["Starter", "Growth", "Enterprise"], size=n, p=[0.45, 0.35, 0.20])
+        regions = rng.choice(["North America", "Europe", "APAC", "LATAM"], size=n)
+        price_map = {"Starter": 49.0, "Growth": 199.0, "Enterprise": 899.0}
+        sales = np.array([round(price_map[p] * rng.uniform(0.85, 1.25), 2) for p in plans])
+        # Starter tier has high support/CAC drag -> negative margins on some accounts
+        profit = np.where(plans == "Starter", np.round(sales * rng.uniform(-0.35, 0.15, size=n), 2), np.round(sales * rng.uniform(0.28, 0.62, size=n), 2))
+        df = pd.DataFrame({
+            "Account_ID": [f"ACC-{2000+i}" for i in range(n)],
+            "Signup_Date": dates,
+            "Category": plans,
+            "Region": regions,
+            "Sales": sales,
+            "Profit": profit,
+            "Quantity": rng.integers(1, 15, size=n),
+        })
+        df.loc[3:7, "Sales"] = np.nan
+        df = pd.concat([df, df.iloc[0:4]], ignore_index=True)
+        df.to_csv(dest_path, index=False)
+        return "SaaS_Subscription_Growth_Demo"
+
+    # Default 'commerce': Retail & E-Commerce P&L with visible discount/margin leaks
+    n = 240
+    dates = pd.date_range("2025-01-01", periods=n, freq="2D")
+    cats = rng.choice(["Technology", "Furniture", "Office Supplies"], size=n, p=[0.35, 0.35, 0.30])
+    regs = rng.choice(["East", "West", "Central", "South"], size=n)
+    base = {"Technology": 340.0, "Furniture": 280.0, "Office Supplies": 75.0}
+    qty = rng.integers(1, 7, size=n)
+    disc = np.where(cats == "Furniture", rng.choice([0.1, 0.25, 0.45], size=n), rng.choice([0.0, 0.05, 0.15], size=n))
+    sales = np.array([round(base[c] * q * (1 - d) + rng.uniform(5, 45), 2) for c, q, d in zip(cats, qty, disc)])
+    profit = np.where(
+        (cats == "Furniture") & (disc >= 0.25),
+        np.round(-sales * rng.uniform(0.08, 0.22, size=n), 2),
+        np.round(sales * rng.uniform(0.14, 0.34, size=n), 2),
+    )
+    df = pd.DataFrame({
+        "Order_ID": [f"ORD-{5000+i}" for i in range(n)],
+        "Order_Date": dates,
+        "Category": cats,
+        "Region": regs,
+        "Sales": sales,
+        "Profit": profit,
+        "Quantity": qty,
+        "Discount": disc,
+    })
+    df.loc[4:9, "Sales"] = np.nan
+    df = pd.concat([df, df.iloc[0:4]], ignore_index=True)
+    df.to_csv(dest_path, index=False)
+    return "Retail_Commerce_PnL_Demo"
+
+
 def _seed_sample_dataset_if_empty() -> None:
-    """Auto-load sample_data.csv from workspace if no dataset exists yet so first visit works immediately."""
+    """Auto-load rich Commerce P&L demo dataset if no dataset exists yet so first visit shines immediately."""
     existing = store.fetch_one("SELECT id FROM datasets WHERE project_id = ? LIMIT 1", (defaults["project_id"],))
     if existing:
         return
-    workspace_sample = Path(__file__).resolve().parents[3] / "sample_data.csv"
-    if workspace_sample.exists():
-        ingest_file(store, defaults["project_id"], workspace_sample, dataset_name="Enterprise_Sample_Dataset", source_type="demo_seed")
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as tmp:
+        tmp_path = Path(tmp.name)
+    try:
+        ds_name = _generate_demo_csv("commerce", tmp_path)
+        ingest_file(store, defaults["project_id"], tmp_path, dataset_name=ds_name, source_type="demo_seed")
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
 
 _seed_sample_dataset_if_empty()
@@ -465,6 +532,40 @@ def create_schedule(req: ScheduleReq) -> dict[str, Any]:
         (sid, req.project_id, req.name, req.cron_expr, req.task_type, utc_now()),
     )
     return {"id": sid, "name": req.name, "cron_expr": req.cron_expr}
+
+
+@app.post("/api/v1/datasets/demo/{kind}")
+def load_demo_dataset(kind: str, project_id: str = "") -> dict[str, Any]:
+    pid = project_id or defaults["project_id"]
+    if kind == "hr":
+        workspace_sample = Path(__file__).resolve().parents[3] / "sample_data.csv"
+        if workspace_sample.exists():
+            return ingest_file(store, pid, workspace_sample, dataset_name="Workforce_HR_Demo", source_type="demo_seed")
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as tmp:
+        tmp_path = Path(tmp.name)
+    try:
+        ds_name = _generate_demo_csv(kind, tmp_path)
+        return ingest_file(store, pid, tmp_path, dataset_name=ds_name, source_type="demo_seed")
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
+@app.get("/api/v1/decision/pulse")
+def get_business_pulse(dataset_id: str | None = None, project_id: str = "") -> dict[str, Any]:
+    pid = project_id or defaults["project_id"]
+    ver = _get_dataset_version(pid, dataset_id)
+    df = pd.read_parquet(ver["parquet_path"])
+    quality = profile_data_quality(df)
+    eda = run_eda_suite(df)
+    root_cause = decompose_root_cause(df, eda)
+    pulse = build_business_health_pulse(df, eda, quality, root_cause)
+    advisory = diagnose_business_problem("Executive health check & turnaround priorities", df, eda, quality)
+    return {
+        "dataset": {"id": ver["dataset_id"], "name": ver["name"], "version_num": ver["version_num"]},
+        "pulse": pulse,
+        "advisory": advisory,
+        "quality": quality,
+    }
 
 
 @app.post("/api/v1/decision/ask")
