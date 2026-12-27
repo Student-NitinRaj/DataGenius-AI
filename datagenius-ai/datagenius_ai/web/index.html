@@ -639,7 +639,7 @@ result = df.describe(include="all").round(2).reset_index()
       const leak = (res.root_cause || {}).loss_leakage || {};
       document.getElementById("simpleAnswerBox").innerHTML = `
         <div class="card" style="background:var(--panel); border-color:var(--good); margin-bottom:0;">
-          <div style="font-size:0.98rem; line-height:1.6;">${res.plain_answer.replace(/\\n/g, "<br>")}</div>
+          <div style="font-size:0.98rem; line-height:1.6;">${res.plain_answer.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\n/g, "<br>")}</div>
           ${leak.available && leak.recoverable_profit_potential > 0 ? `<div style="margin-top:8px; font-size:0.84rem; color:var(--warn);">💰 Recoverable Profit Potential: <strong>$${Number(leak.recoverable_profit_potential).toLocaleString()}</strong> across ${leak.negative_records} orders</div>` : ""}
         </div>`;
     }
@@ -864,7 +864,7 @@ result = df.describe(include="all").round(2).reset_index()
         if (run.result && run.result.assistant_reply) {
           const msg = document.createElement("div");
           msg.className = "msg assistant";
-          msg.innerHTML = run.result.assistant_reply.replace(/\n/g, "<br>");
+          msg.innerHTML = run.result.assistant_reply.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\n/g, "<br>");
           document.getElementById("chatLog").appendChild(msg);
         }
         if (run.result && run.result.reports) {
