@@ -258,3 +258,44 @@ def test_fastapi_endpoints_and_orchestrator(tmp_path: Path, monkeypatch: pytest.
     dl_res = client.get(exports[0]["download_url"])
     assert dl_res.status_code == 200
     assert len(dl_res.content) > 0
+
+    # Verify Decision Intelligence plain-English solver & What-If simulator endpoints
+    r_ask = client.post(
+        "/api/v1/decision/ask",
+        json={"dataset_id": ds_id, "question": "Why is profit dropping or what are top performers?"},
+    )
+    assert r_ask.status_code == 200
+    assert len(r_ask.json()["plain_answer"]) > 10
+
+    r_sim = client.post(
+        "/api/v1/decision/simulate",
+        json={"dataset_id": ds_id, "price_change_pct": 10.0, "volume_change_pct": 5.0, "cost_reduction_pct": 5.0},
+    )
+    assert r_sim.status_code == 200
+    sim_data = r_sim.json()
+    assert sim_data["simulated"]["revenue"] > sim_data["baseline"]["revenue"]
+    assert sim_data["delta"]["profit_change"] > 0
+
+
+def test_decision_intelligence_root_cause_and_what_if() -> None:
+    from datagenius_ai.engines.decision_intel import (
+        answer_plain_english_question,
+        decompose_root_cause,
+        simulate_what_if,
+    )
+
+    df = _make_sample_df(80).dropna().drop_duplicates()
+    eda = run_eda_suite(df)
+    quality = profile_data_quality(df)
+    rc = decompose_root_cause(df, eda)
+    assert rc["period_drivers"]["available"] is True
+    assert rc["loss_leakage"]["available"] is True
+    assert rc["loss_leakage"]["negative_records"] > 0
+    assert rc["loss_leakage"]["recoverable_profit_potential"] > 0
+
+    sim = simulate_what_if(df, eda, price_change_pct=10.0, cost_reduction_pct=10.0, target_segment="Furniture")
+    assert sim["scope"] == "Furniture"
+    assert sim["simulated"]["profit"] > sim["baseline"]["profit"]
+
+    ans = answer_plain_english_question(df, eda, quality, rc, "Compare Furniture vs Technology")
+    assert "Furniture" in ans["plain_answer"] and "Technology" in ans["plain_answer"]

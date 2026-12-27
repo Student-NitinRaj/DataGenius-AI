@@ -7,6 +7,8 @@ from typing import Any
 
 import pandas as pd
 
+from .decision_intel import decompose_root_cause
+
 
 def diagnose_business_problem(
     problem_statement: str,
@@ -22,6 +24,7 @@ def diagnose_business_problem(
     segments = eda.get("segments", [])
     trend = eda.get("time_trend", {})
     ctx = business_context or {}
+    root_cause = decompose_root_cause(df, eda)
 
     sales_col = roles.get("sales")
     profit_col = roles.get("profit")
@@ -189,6 +192,7 @@ def diagnose_business_problem(
         "company": company_name,
         "problem_statement": problem_statement,
         "main_diagnosis": main_problem,
+        "root_cause": root_cause,
         "hypotheses": hypotheses,
         "strong_segments": strong_segments[:5],
         "weak_segments": weak_segments[:5],

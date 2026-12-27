@@ -24,12 +24,14 @@ from ..engines.advisory import diagnose_business_problem
 from ..engines.bi import build_dashboard_spec
 from ..engines.cleaning import commit_cleaned_version, preview_cleaning_impact, rollback_dataset_version
 from ..engines.compute import execute_duckdb_sql, query_grid_rows
+from ..engines.decision_intel import answer_plain_english_question, decompose_root_cause, simulate_what_if
 from ..engines.eda import run_eda_suite
 from ..engines.exports import generate_all_exports
 from ..engines.ingestion import ingest_file
 from ..engines.ml import forecast_time_series, train_and_evaluate_ml
 from ..engines.quality import profile_data_quality
 from ..engines.reporting import build_coordinated_reports
+from ..engines.research import audit_public_website, fetch_public_market_context
 from ..engines.sandbox import execute_python_sandbox
 
 ensure_directories()
@@ -118,6 +120,28 @@ class ScheduleReq(BaseModel):
     name: str
     cron_expr: str
     task_type: str = "refresh_dashboard"
+
+
+class AskReq(BaseModel):
+    dataset_id: str | None = None
+    question: str
+
+
+class SimulateReq(BaseModel):
+    dataset_id: str | None = None
+    price_change_pct: float = 0.0
+    volume_change_pct: float = 0.0
+    cost_reduction_pct: float = 0.0
+    target_segment: str | None = None
+
+
+class WebsiteAuditReq(BaseModel):
+    url: str
+
+
+class MarketResearchReq(BaseModel):
+    project_id: str = ""
+    topic: str
 
 
 # ------------------ Helper ------------------
@@ -441,3 +465,45 @@ def create_schedule(req: ScheduleReq) -> dict[str, Any]:
         (sid, req.project_id, req.name, req.cron_expr, req.task_type, utc_now()),
     )
     return {"id": sid, "name": req.name, "cron_expr": req.cron_expr}
+
+
+@app.post("/api/v1/decision/ask")
+def ask_plain_english(req: AskReq) -> dict[str, Any]:
+    ver = _get_dataset_version(defaults["project_id"], req.dataset_id)
+    df = pd.read_parquet(ver["parquet_path"])
+    quality = profile_data_quality(df)
+    eda = run_eda_suite(df)
+    root_cause = decompose_root_cause(df, eda)
+    return answer_plain_english_question(df, eda, quality, root_cause, req.question)
+
+
+@app.post("/api/v1/decision/simulate")
+def run_what_if_simulation(req: SimulateReq) -> dict[str, Any]:
+    ver = _get_dataset_version(defaults["project_id"], req.dataset_id)
+    df = pd.read_parquet(ver["parquet_path"])
+    eda = run_eda_suite(df)
+    try:
+        return simulate_what_if(
+            df,
+            eda,
+            price_change_pct=req.price_change_pct,
+            volume_change_pct=req.volume_change_pct,
+            cost_reduction_pct=req.cost_reduction_pct,
+            target_segment=req.target_segment,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/research/website")
+def run_website_audit(req: WebsiteAuditReq) -> dict[str, Any]:
+    try:
+        return audit_public_website(req.url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/research/market")
+def run_market_research(req: MarketResearchReq) -> dict[str, Any]:
+    pid = req.project_id or defaults["project_id"]
+    return fetch_public_market_context(store, pid, req.topic)

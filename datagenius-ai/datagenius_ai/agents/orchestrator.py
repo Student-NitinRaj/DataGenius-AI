@@ -17,6 +17,7 @@ from ..core.events import ControlCenterBus
 from ..engines.advisory import diagnose_business_problem
 from ..engines.bi import build_dashboard_spec
 from ..engines.cleaning import commit_cleaned_version, preview_cleaning_impact
+from ..engines.decision_intel import answer_plain_english_question
 from ..engines.eda import run_eda_suite
 from ..engines.exports import generate_all_exports
 from ..engines.ml import train_and_evaluate_ml
@@ -383,9 +384,17 @@ class DataGeniusOrchestrator:
                 ml_result=state.get("ml_result"),
             )
 
+        qa_answer = answer_plain_english_question(
+            df,
+            state["eda"],
+            state["quality"],
+            advisory.get("root_cause", {}),
+            state["prompt"],
+        )
         narrative = _maybe_llm_narrative(state["prompt"], advisory, state["eda"])
         if not narrative:
             narrative = (
+                f"**Plain Answer:** {qa_answer['plain_answer']}\n\n"
                 f"**Diagnosis:** {advisory['main_diagnosis']}\n\n"
                 f"**Key Metrics:** {state['eda']['kpis']['row_count']:,} records | "
                 f"Primary Total `{state['eda']['kpis']['total_primary_metric']:,.2f}` | "

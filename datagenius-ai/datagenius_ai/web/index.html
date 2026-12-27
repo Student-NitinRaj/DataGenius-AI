@@ -119,6 +119,7 @@
       <select id="projectSelect"></select>
       <input type="file" id="fileInput" style="display:none" />
       <button onclick="document.getElementById('fileInput').click()">📂 Upload Data</button>
+      <button onclick="toggleSimpleMode()" id="modeBtn">✨ Simple Mode</button>
       <button class="primary" onclick="runAutonomous('Perform full data quality scan, EDA, ML modeling, interactive dashboard, 30/60/90 diagnosis, and generate all verified exports.')">🚀 Run Full Autonomous Diagnosis</button>
       <button onclick="toggleTheme()" id="themeBtn">☀️ Light</button>
     </div>
@@ -160,7 +161,8 @@
     <!-- CENTER WORKSPACE -->
     <main class="center">
       <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('chat', this)">💬 AI Chat & Diagnosis</button>
+        <button class="tab-btn active" onclick="switchTab('solver', this)">🎯 Simple Problem Solver</button>
+        <button class="tab-btn" onclick="switchTab('chat', this)">💬 AI Chat & Diagnosis</button>
         <button class="tab-btn" onclick="switchTab('grid', this)">📊 Data Grid</button>
         <button class="tab-btn" onclick="switchTab('quality', this)">🧹 Quality & Approvals</button>
         <button class="tab-btn" onclick="switchTab('code', this)">💻 Python & SQL IDE</button>
@@ -169,8 +171,59 @@
         <button class="tab-btn" onclick="switchTab('reports', this)">📑 Two-Level Reports</button>
       </div>
 
+      <!-- TAB 0: SIMPLE PROBLEM SOLVER & WHAT-IF SIMULATOR -->
+      <section id="tab-solver" class="tab-content active">
+        <div class="card" style="border-color: rgba(56,189,248,0.4);">
+          <div class="section-title">Ask Any Business Question in Plain English (No Coding Required)</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <button onclick="askSimple('Why are we losing money or where is profit dropping?')">💸 Why am I losing money?</button>
+            <button onclick="askSimple('Show top best performers by category')">🏆 Top Performers</button>
+            <button onclick="askSimple('Check my data for mistakes, missing rows, or duplicates')">🔎 Find Data Mistakes</button>
+            <button onclick="askSimple('Forecast next 4 months revenue trend')">📈 Predict Next 4 Months</button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input id="simpleQuestionInput" style="flex:1;" placeholder="e.g. Compare Technology vs Furniture, or Why is profit low?" />
+            <button class="primary" onclick="askSimple()">Get Plain Answer</button>
+          </div>
+          <div id="simpleAnswerBox" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">🎛️ What-If Profit &amp; Pricing Simulator (Test Decisions Before Risking Money)</div>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:12px;">
+            <div>
+              <label style="font-size:0.8rem;">Price Change: <strong id="simPriceLbl">0%</strong></label>
+              <input type="range" id="simPrice" min="-30" max="40" value="5" style="width:100%;" oninput="document.getElementById('simPriceLbl').textContent=this.value+'%'" />
+            </div>
+            <div>
+              <label style="font-size:0.8rem;">Order Volume Change: <strong id="simVolLbl">0%</strong></label>
+              <input type="range" id="simVol" min="-30" max="50" value="10" style="width:100%;" oninput="document.getElementById('simVolLbl').textContent=this.value+'%'" />
+            </div>
+            <div>
+              <label style="font-size:0.8rem;">Cost / Discount Reduction: <strong id="simCostLbl">0%</strong></label>
+              <input type="range" id="simCost" min="0" max="40" value="10" style="width:100%;" oninput="document.getElementById('simCostLbl').textContent=this.value+'%'" />
+            </div>
+          </div>
+          <button class="primary" onclick="runWhatIf()">Simulate Financial Impact</button>
+          <div id="whatIfOutput" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">🌐 Public Website &amp; Market Context Audit (Zero Fabricated Numbers)</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+            <input id="webAuditUrl" style="flex:1; min-width:220px;" placeholder="Enter business website URL (e.g. https://example.com)" />
+            <button onclick="auditWebsite()">Check Website SEO &amp; Trust</button>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input id="marketTopic" style="flex:1; min-width:220px;" placeholder="Enter industry topic for cited background (e.g. Retail E-commerce)" />
+            <button onclick="lookupMarket()">Fetch Cited Market Context</button>
+          </div>
+          <div id="researchOutput" style="margin-top:10px; font-size:0.84rem;"></div>
+        </div>
+      </section>
+
       <!-- TAB 1: CHAT & DIAGNOSIS -->
-      <section id="tab-chat" class="tab-content active">
+      <section id="tab-chat" class="tab-content">
         <div class="card">
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
             <button onclick="runAutonomous('Why are margins or performance dropping, and what is our 30/60/90 day growth plan?')">📉 Diagnose Margin & Growth</button>
@@ -334,9 +387,76 @@ result = df.describe(include="all").round(2).reset_index()
       datasetId: "",
       runId: "",
       gridOffset: 0,
+      simpleMode: false,
       reports: { A: "", B: "" },
       eventSource: null,
     };
+
+    function toggleSimpleMode() {
+      state.simpleMode = !state.simpleMode;
+      document.querySelector("aside.left").style.display = state.simpleMode ? "none" : "flex";
+      document.querySelector("aside.right").style.display = state.simpleMode ? "none" : "flex";
+      document.querySelector(".workspace").style.gridTemplateColumns = state.simpleMode ? "1fr" : "";
+      document.getElementById("modeBtn").textContent = state.simpleMode ? "🛠️ Pro Mode" : "✨ Simple Mode";
+    }
+
+    async function askSimple(preset) {
+      const q = preset || document.getElementById("simpleQuestionInput").value.trim();
+      if (!q) return;
+      if (preset) document.getElementById("simpleQuestionInput").value = preset;
+      const res = await api("/api/v1/decision/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataset_id: state.datasetId, question: q }),
+      });
+      const rc = res.root_cause || {};
+      const leak = rc.loss_leakage || {};
+      document.getElementById("simpleAnswerBox").innerHTML = `
+        <div class="card" style="background:var(--panel); border-color:var(--good);">
+          <div style="font-size:0.98rem; line-height:1.55;">${res.plain_answer.replace(/\\n/g, "<br>")}</div>
+          ${leak.available ? `<div style="margin-top:8px; font-size:0.82rem; color:var(--warn);">💰 Recoverable Profit Potential from loss-making rows: <strong>$${Number(leak.recoverable_profit_potential || 0).toLocaleString()}</strong></div>` : ""}
+          ${(res.evidence || []).length ? `<ul style="font-size:0.82rem; color:var(--muted); margin-top:8px;">${res.evidence.map(e => `<li>${e}</li>`).join("")}</ul>` : ""}
+        </div>`;
+    }
+
+    async function runWhatIf() {
+      const p = Number(document.getElementById("simPrice").value);
+      const v = Number(document.getElementById("simVol").value);
+      const c = Number(document.getElementById("simCost").value);
+      document.getElementById("simPriceLbl").textContent = `${p}%`;
+      document.getElementById("simVolLbl").textContent = `${v}%`;
+      document.getElementById("simCostLbl").textContent = `${c}%`;
+      const res = await api("/api/v1/decision/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataset_id: state.datasetId, price_change_pct: p, volume_change_pct: v, cost_reduction_pct: c }),
+      });
+      document.getElementById("whatIfOutput").innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="section-title">Baseline Profit</div><div class="kpi-val">$${res.baseline.profit.toLocaleString()}</div><div style="font-size:0.75rem;color:var(--muted);">Margin ${res.baseline.margin_pct}%</div></div>
+          <div class="kpi-card"><div class="section-title">Simulated Profit</div><div class="kpi-val" style="color:var(--good);">$${res.simulated.profit.toLocaleString()}</div><div style="font-size:0.75rem;color:var(--muted);">New Margin ${res.simulated.margin_pct}%</div></div>
+          <div class="kpi-card"><div class="section-title">Projected Gain</div><div class="kpi-val" style="color:${res.delta.profit_change >= 0 ? 'var(--good)' : 'var(--bad)'};">${res.delta.profit_change >= 0 ? '+' : ''}$${res.delta.profit_change.toLocaleString()}</div><div style="font-size:0.75rem;color:var(--muted);">${res.delta.margin_shift_pp >= 0 ? '+' : ''}${res.delta.margin_shift_pp} pp margin</div></div>
+        </div>
+        <div style="font-size:0.76rem; color:var(--muted);">Assumptions: ${res.assumptions.join(" ")}</div>`;
+    }
+
+    async function auditWebsite() {
+      const url = document.getElementById("webAuditUrl").value.trim();
+      if (!url) return;
+      const res = await api("/api/v1/research/website", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+      document.getElementById("researchOutput").innerHTML = res.available
+        ? `<div class="card"><strong>${res.title}</strong> (${res.url})<br>HTTPS: ${res.uses_https ? '✅' : '❌'} • Mobile Viewport: ${res.mobile_viewport ? '✅' : '❌'}<br><em>${res.meta_description}</em><ul>${res.recommendations.map(r => `<li>${r}</li>`).join("")}</ul></div>`
+        : `<div class="card">${res.reason}</div>`;
+    }
+
+    async function lookupMarket() {
+      const topic = document.getElementById("marketTopic").value.trim();
+      if (!topic) return;
+      const res = await api("/api/v1/research/market", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ project_id: state.projectId, topic }) });
+      document.getElementById("researchOutput").innerHTML = res.available
+        ? `<div class="card"><strong>${res.title}</strong><p>${res.summary}</p><small>Source: <a href="${res.citation.url}" target="_blank" style="color:var(--accent);">${res.citation.publisher}</a> • ${res.citation.limitation}</small></div>`
+        : `<div class="card">${res.reason}</div>`;
+    }
 
     async function api(url, opts = {}) {
       const res = await fetch(url, opts);
