@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataGenius AI — Autonomous Intelligence Workspace</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP HEADER -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">DG</span>
+        <div>
+          <div class="brand-title">DataGenius AI</div>
+          <div class="brand-sub">Autonomous Multi-Agent Data &amp; Business Intelligence Workspace</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="healthPill" class="pill pill-ok">Engine: DuckDB + PyArrow</span>
+        <button id="themeToggle" class="btn btn-ghost" title="Toggle Dark/Light Theme">Light Mode</button>
+      </div>
+    </header>
+
+    <!-- 3-COLUMN WORKSPACE -->
+    <div class="main-grid">
+      <!-- LEFT NAVIGATION -->
+      <aside class="panel left-nav">
+        <div class="panel-header">
+          <span>Projects &amp; Datasets</span>
+          <button id="newProjectBtn" class="btn btn-xs">+ Project</button>
+        </div>
+        <select id="projectSelect" class="select-input"></select>
+
+        <div class="upload-box">
+          <label class="btn btn-primary btn-full" for="fileInput">Upload Data (CSV, XLSX, JSON, Parquet)</label>
+          <input id="fileInput" type="file" accept=".csv,.tsv,.xlsx,.xls,.json,.parquet,.db,.sqlite" hidden />
+          <button id="loadDemoBtn" class="btn btn-secondary btn-full">Load Demo Business Data</button>
+        </div>
+
+        <div class="section-label">Active Datasets</div>
+        <div id="datasetList" class="list-stack"></div>
+
+        <div class="section-label">Version History &amp; Rollback</div>
+        <div id="versionList" class="list-stack"></div>
+      </aside>
+
+      <!-- CENTER STAGE -->
+      <main class="panel center-stage">
+        <nav class="tab-bar" role="tablist">
+          <button class="tab-btn active" data-tab="chat">AI Workspace</button>
+          <button class="tab-btn" data-tab="grid">Data Grid</button>
+          <button class="tab-btn" data-tab="quality">Quality Studio</button>
+          <button class="tab-btn" data-tab="code">Python &amp; SQL</button>
+          <button class="tab-btn" data-tab="bi">Interactive BI</button>
+          <button class="tab-btn" data-tab="reports">Reports A &amp; B</button>
+        </nav>
+
+        <!-- TAB 1: CHAT -->
+        <section id="tab-chat" class="tab-pane active">
+          <div class="prompt-chips">
+            <button class="chip" data-prompt="Diagnose revenue, profit margins, correlations, and forecast trends.">Diagnose Revenue &amp; Margins</button>
+            <button class="chip" data-prompt="Run full EDA, hypothesis tests, and Scikit-learn ML benchmark.">Full EDA &amp; ML Benchmark</button>
+            <button class="chip" data-prompt="Clean aggressively and drop missing rows from the dataset.">Test Approval Gate (Drop Missing)</button>
+          </div>
+          <div id="chatMessages" class="chat-feed">
+            <div class="msg msg-assistant">
+              <strong>DataGenius Orchestrator</strong>
+              <p>Upload a dataset or click <b>Load Demo Business Data</b> on the left, then ask any analytical or business question below. Every agent action streams live in the right-side <b>AI Control Center</b>.</p>
+            </div>
+          </div>
+          <form id="chatForm" class="chat-input-row">
+            <input id="chatInput" type="text" placeholder="Describe your analytical or business problem..." required />
+            <button type="submit" class="btn btn-primary">Run Agents</button>
+          </form>
+        </section>
+
+        <!-- TAB 2: DATA GRID -->
+        <section id="tab-grid" class="tab-pane">
+          <div class="toolbar">
+            <input id="gridSearch" type="text" placeholder="Search across all columns (DuckDB ILIKE)..." />
+            <button id="gridSearchBtn" class="btn btn-secondary">Search</button>
+            <span id="gridMeta" class="muted"></span>
+          </div>
+          <div class="table-wrap">
+            <table id="dataGridTable"><thead></thead><tbody></tbody></table>
+          </div>
+          <div class="pager">
+            <button id="prevPageBtn" class="btn btn-xs">Previous</button>
+            <span id="pageInfo" class="muted">Page 1</span>
+            <button id="nextPageBtn" class="btn btn-xs">Next</button>
+          </div>
+        </section>
+
+        <!-- TAB 3: QUALITY STUDIO -->
+        <section id="tab-quality" class="tab-pane">
+          <div class="toolbar">
+            <h3 id="qualityHeader">Data Quality Diagnostics</h3>
+            <button id="refreshQualityBtn" class="btn btn-xs">Rescan</button>
+          </div>
+          <div id="qualityIssues" class="cards-stack"></div>
+        </section>
+
+        <!-- TAB 4: PYTHON & SQL -->
+        <section id="tab-code" class="tab-pane">
+          <div class="split-code">
+            <div class="code-box">
+              <div class="toolbar">
+                <strong>DuckDB SQL (Table: <code>data</code>)</strong>
+                <button id="runSqlBtn" class="btn btn-primary btn-xs">Run SQL</button>
+              </div>
+              <textarea id="sqlEditor" rows="6">SELECT * FROM data LIMIT 20;</textarea>
+              <div id="sqlOutput" class="code-output"></div>
+            </div>
+            <div class="code-box">
+              <div class="toolbar">
+                <strong>Isolated Python Sandbox (<code>df</code> loaded)</strong>
+                <button id="runPyBtn" class="btn btn-primary btn-xs">Run Python</button>
+              </div>
+              <textarea id="pyEditor" rows="6">print("Shape:", df.shape)
+result = df.describe().round(2).reset_index()</textarea>
+              <div id="pyOutput" class="code-output"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: BI DASHBOARD -->
+        <section id="tab-bi" class="tab-pane">
+          <div class="toolbar">
+            <select id="filterCategory" class="select-input compact"><option value="ALL">All Categories</option></select>
+            <select id="filterRegion" class="select-input compact"><option value="ALL">All Regions</option></select>
+            <button id="refreshBiBtn" class="btn btn-secondary btn-xs">Refresh BI</button>
+          </div>
+          <div id="kpiGrid" class="kpi-grid"></div>
+          <div id="chartsGrid" class="charts-grid"></div>
+        </section>
+
+        <!-- TAB 6: TWO-LEVEL REPORTS -->
+        <section id="tab-reports" class="tab-pane">
+          <div class="toolbar">
+            <div>
+              <button id="showReportABtn" class="btn btn-primary btn-xs">Report A: Plain Executive</button>
+              <button id="showReportBBtn" class="btn btn-secondary btn-xs">Report B: Technical Audit</button>
+            </div>
+            <span class="muted">Both reports share identical verified query numbers.</span>
+          </div>
+          <iframe id="reportFrame" class="report-frame" title="Coordinated Report Viewer"></iframe>
+        </section>
+      </main>
+
+      <!-- RIGHT PANEL: MANDATORY LIVE AI CONTROL CENTER -->
+      <aside class="panel control-center">
+        <div class="panel-header">
+          <span>AI Control Center</span>
+          <span id="runStatusBadge" class="pill">Idle</span>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span id="activeAgentLabel">Waiting for task</span>
+            <span id="progressPctLabel">0%</span>
+          </div>
+          <div class="progress-track"><div id="progressFill" class="progress-fill" style="width:0%"></div></div>
+        </div>
+
+        <div class="section-label">Pending Approvals</div>
+        <div id="approvalsList" class="list-stack"></div>
+
+        <div class="section-label">Live Execution &amp; Lineage Log</div>
+        <div id="controlEvents" class="events-feed"></div>
+      </aside>
+    </div>
+
+    <!-- BOTTOM STATUS & VERIFIED EXPORT STUDIO -->
+    <footer class="bottom-bar">
+      <div id="bottomStatus" class="bottom-status">No dataset loaded • Ready</div>
+      <div class="export-buttons">
+        <span class="muted">Verified Export Studio:</span>
+        <button class="btn btn-xs export-btn" data-kind="csv">CSV</button>
+        <button class="btn btn-xs export-btn" data-kind="xlsx">XLSX</button>
+        <button class="btn btn-xs export-btn" data-kind="parquet">Parquet</button>
+        <button class="btn btn-xs export-btn" data-kind="report_a">Report A</button>
+        <button class="btn btn-xs export-btn" data-kind="report_b">Report B</button>
+        <button class="btn btn-xs export-btn" data-kind="py">.py</button>
+        <button class="btn btn-xs export-btn" data-kind="sql">.sql</button>
+        <button class="btn btn-xs export-btn" data-kind="ipynb">.ipynb</button>
+        <button class="btn btn-primary btn-xs export-btn" data-kind="zip">Full ZIP</button>
+        <span id="exportLinks" class="export-links"></span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

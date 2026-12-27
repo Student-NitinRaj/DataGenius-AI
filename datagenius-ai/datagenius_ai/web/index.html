@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataGenius AI — The Autonomous Intelligence Workspace</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --card: #162033;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #a855f7;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --card: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent2: #7e22ce;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; }
+    .brand span.pill { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: rgba(56,189,248,0.16); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); }
+    .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    button, select, input, textarea {
+      font-family: inherit; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 7px 11px; font-size: 0.85rem;
+    }
+    button { cursor: pointer; font-weight: 600; transition: 0.15s ease; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: linear-gradient(90deg, #0284c7, #7c3aed); color: #fff; border: none; }
+    button.good { background: rgba(34,197,94,0.18); border-color: var(--good); color: var(--good); }
+    button.bad { background: rgba(239,68,68,0.18); border-color: var(--bad); color: var(--bad); }
+
+    .workspace {
+      flex: 1; display: grid; grid-template-columns: 255px 1fr 340px; min-height: 0; overflow: hidden;
+    }
+    @media (max-width: 1120px) {
+      .workspace { grid-template-columns: 220px 1fr 290px; }
+    }
+    @media (max-width: 860px) {
+      body { height: auto; overflow: auto; }
+      .workspace { grid-template-columns: 1fr; overflow: visible; }
+    }
+    aside.left, aside.right {
+      background: var(--panel); border-right: 1px solid var(--border); padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+    }
+    aside.right { border-right: none; border-left: 1px solid var(--border); }
+    main.center { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+    .tabs {
+      display: flex; gap: 6px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--border); overflow-x: auto;
+    }
+    .tab-btn { background: transparent; border: 1px solid transparent; color: var(--muted); padding: 6px 12px; border-radius: 8px; }
+    .tab-btn.active { background: rgba(56,189,248,0.14); color: var(--accent); border-color: rgba(56,189,248,0.35); }
+    .tab-content { flex: 1; overflow-y: auto; padding: 16px; display: none; }
+    .tab-content.active { display: block; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .section-title { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .kpi-val { font-size: 1.35rem; font-weight: 800; margin: 4px 0; color: var(--accent); }
+    .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; }
+    .chat-log { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+    .msg { padding: 11px 14px; border-radius: 12px; max-width: 92%; line-height: 1.5; font-size: 0.9rem; }
+    .msg.user { align-self: flex-end; background: rgba(56,189,248,0.16); border: 1px solid rgba(56,189,248,0.35); }
+    .msg.assistant { align-self: flex-start; background: var(--card); border: 1px solid var(--border); }
+
+    table.grid { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    table.grid th, table.grid td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+    table.grid th { background: var(--panel); position: sticky; top: 0; cursor: pointer; }
+
+    .event-item { border-left: 3px solid var(--accent); padding: 7px 10px; background: var(--card); border-radius: 0 8px 8px 0; font-size: 0.8rem; margin-bottom: 8px; }
+    .event-item.Waiting { border-left-color: var(--warn); }
+    .event-item.Failed { border-left-color: var(--bad); }
+    .event-item.Completed { border-left-color: var(--good); }
+    .progress-track { height: 7px; background: var(--card); border-radius: 999px; overflow: hidden; margin: 6px 0; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 0%; transition: width 0.25s ease; }
+
+    footer.bottom-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 8px 16px; background: var(--panel); border-top: 1px solid var(--border); font-size: 0.8rem;
+    }
+    .drawer {
+      position: fixed; bottom: 42px; right: 16px; width: 460px; max-width: 94vw; max-height: 60vh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; padding: 14px; display: none; z-index: 50;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+    }
+    .drawer.open { display: block; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: rgba(168,85,247,0.16); color: var(--accent2); }
+    iframe.report-frame { width: 100%; height: 64vh; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>⚡ DataGenius AI</span>
+      <span class="pill">Autonomous Intelligence Workspace</span>
+    </div>
+    <div class="toolbar">
+      <select id="projectSelect"></select>
+      <input type="file" id="fileInput" style="display:none" />
+      <button onclick="document.getElementById('fileInput').click()">📂 Upload Data</button>
+      <button class="primary" onclick="runAutonomous('Perform full data quality scan, EDA, ML modeling, interactive dashboard, 30/60/90 diagnosis, and generate all verified exports.')">🚀 Run Full Autonomous Diagnosis</button>
+      <button onclick="toggleTheme()" id="themeBtn">☀️ Light</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- LEFT NAVIGATION -->
+    <aside class="left">
+      <div>
+        <div class="section-title">Projects</div>
+        <div style="display:flex; gap:6px;">
+          <input id="newProjName" placeholder="New project name..." style="flex:1; min-width:0;" />
+          <button onclick="createProject()">+</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Datasets & Versions</div>
+        <div id="datasetList"></div>
+        <div id="versionList" style="margin-top:8px;"></div>
+      </div>
+
+      <div>
+        <div class="section-title">26-Role LangGraph Roster</div>
+        <div id="agentRoster" style="font-size:0.78rem; color:var(--muted);"></div>
+      </div>
+
+      <div>
+        <div class="section-title">Connectors & Integrations</div>
+        <div class="card" style="font-size:0.78rem;">
+          <div>✅ CSV, TSV, XLSX, JSON, XML, Parquet</div>
+          <div>✅ SQLite, PDF, DOCX, TXT, HTML, MD</div>
+          <div>✅ Power BI (.pbids) Export Ready</div>
+          <div>🔌 Postgres/MySQL/Live Web (Phase B Connector Slot)</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER WORKSPACE -->
+    <main class="center">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('chat', this)">💬 AI Chat & Diagnosis</button>
+        <button class="tab-btn" onclick="switchTab('grid', this)">📊 Data Grid</button>
+        <button class="tab-btn" onclick="switchTab('quality', this)">🧹 Quality & Approvals</button>
+        <button class="tab-btn" onclick="switchTab('code', this)">💻 Python & SQL IDE</button>
+        <button class="tab-btn" onclick="switchTab('bi', this)">📈 Interactive BI</button>
+        <button class="tab-btn" onclick="switchTab('ml', this)">🤖 ML & Forecast</button>
+        <button class="tab-btn" onclick="switchTab('reports', this)">📑 Two-Level Reports</button>
+      </div>
+
+      <!-- TAB 1: CHAT & DIAGNOSIS -->
+      <section id="tab-chat" class="tab-content active">
+        <div class="card">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <button onclick="runAutonomous('Why are margins or performance dropping, and what is our 30/60/90 day growth plan?')">📉 Diagnose Margin & Growth</button>
+            <button onclick="runAutonomous('Clean missing values and duplicates safely and verify quality score.')">🧹 Clean Dataset (Approval-Gated)</button>
+            <button onclick="runAutonomous('Train ML model, check leakage, and generate 4-month forecast.')">🤖 ML & Forecast</button>
+            <button onclick="runAutonomous('Build complete reports and export all downloadable deliverables.')">📦 Export Full Package</button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input id="chatPrompt" style="flex:1;" placeholder="Ask any business or analytical question in plain English..." />
+            <button class="primary" onclick="sendChat()">Ask Agents</button>
+          </div>
+        </div>
+        <div id="chatLog" class="chat-log"></div>
+        <div id="diagnosisPanel"></div>
+      </section>
+
+      <!-- TAB 2: VIRTUALIZED DATA GRID -->
+      <section id="tab-grid" class="tab-content">
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <input id="gridSearch" placeholder="Search across columns via DuckDB..." style="min-width:240px;" />
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button onclick="loadGrid(Math.max(0, state.gridOffset - 50))">◀ Prev</button>
+            <span id="gridMeta" style="font-size:0.82rem; color:var(--muted);">Loading...</span>
+            <button onclick="loadGrid(state.gridOffset + 50)">Next ▶</button>
+          </div>
+        </div>
+        <div class="card" style="overflow:auto; max-height:68vh; padding:0;">
+          <table class="grid" id="gridTable"></table>
+        </div>
+      </section>
+
+      <!-- TAB 3: QUALITY & CLEANING STUDIO -->
+      <section id="tab-quality" class="tab-content">
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div class="section-title">Dataset Quality & Integrity Audit</div>
+            <div id="qualityScoreBadge" style="font-size:1.25rem; font-weight:800;">Score: --/100</div>
+          </div>
+          <button class="primary" onclick="loadQuality()">🔄 Rescan Quality</button>
+        </div>
+        <div id="qualityIssues"></div>
+      </section>
+
+      <!-- TAB 4: PYTHON & SQL IDE -->
+      <section id="tab-code" class="tab-content">
+        <div class="card">
+          <div class="section-title">DuckDB Analytical SQL (Table name: <code>dataset</code>)</div>
+          <textarea id="sqlEditor" rows="4" style="width:100%; font-family:monospace;">SELECT * FROM dataset LIMIT 20;</textarea>
+          <div style="margin-top:8px;"><button class="primary" onclick="runSQL()">▶ Execute SQL</button></div>
+          <div id="sqlOutput" style="margin-top:10px; overflow:auto;"></div>
+        </div>
+        <div class="card">
+          <div class="section-title">Isolated Python Sandbox (Preloaded: <code>df</code>, <code>pd</code>, <code>np</code>, <code>px</code>)</div>
+          <textarea id="pyEditor" rows="6" style="width:100%; font-family:monospace;">print("Shape:", df.shape)
+result = df.describe(include="all").round(2).reset_index()
+</textarea>
+          <div style="margin-top:8px;"><button class="primary" onclick="runPython()">▶ Execute Python</button></div>
+          <pre id="pyStdout" style="background:var(--panel); padding:10px; border-radius:8px; font-size:0.8rem; overflow:auto;"></pre>
+          <div id="pyPlot"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: INTERACTIVE BI -->
+      <section id="tab-bi" class="tab-content">
+        <div class="card" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end;">
+          <div>
+            <div class="section-title">Category Slicer</div>
+            <select id="biCategoryFilter"><option value="">All Categories</option></select>
+          </div>
+          <div>
+            <div class="section-title">Region Slicer</div>
+            <select id="biRegionFilter"><option value="">All Regions</option></select>
+          </div>
+          <div style="flex:1; min-width:220px;">
+            <div class="section-title">Natural Language Dashboard Filter</div>
+            <input id="biNlInput" style="width:100%;" placeholder="e.g. Sales greater than 200" />
+          </div>
+          <button class="primary" onclick="loadDashboard()">Apply Filters</button>
+        </div>
+        <div class="kpi-grid" id="biKpis"></div>
+        <div class="chart-grid" id="biCharts"></div>
+      </section>
+
+      <!-- TAB 6: ML & FORECASTING -->
+      <section id="tab-ml" class="tab-content">
+        <div class="card" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <input id="mlTarget" placeholder="Target column (blank = auto)" />
+          <select id="mlTask">
+            <option value="auto">Auto Task</option>
+            <option value="regression">Regression</option>
+            <option value="classification">Classification</option>
+            <option value="clustering">Clustering</option>
+          </select>
+          <button class="primary" onclick="trainML()">🤖 Train & Benchmark Models</button>
+        </div>
+        <div id="mlResults"></div>
+      </section>
+
+      <!-- TAB 7: TWO-LEVEL REPORTS -->
+      <section id="tab-reports" class="tab-content">
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; gap:8px;">
+            <button class="primary" onclick="generateReports()">⚡ Compile Report A & Report B</button>
+            <button onclick="showReport('A')">📄 Report A (Executive Plain)</button>
+            <button onclick="showReport('B')">🔬 Report B (Technical Audit)</button>
+          </div>
+          <span id="qaBadge" class="badge">QA Verification: Pending</span>
+        </div>
+        <iframe id="reportFrame" class="report-frame"></iframe>
+      </section>
+    </main>
+
+    <!-- RIGHT PANEL: MANDATORY LIVE AI CONTROL CENTER -->
+    <aside class="right">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="section-title" style="margin:0;">🎛️ Live AI Control Center</div>
+        <span id="runStatusBadge" class="badge">Idle</span>
+      </div>
+      <div>
+        <div style="display:flex; justify-content:space-between; font-size:0.78rem;">
+          <span id="activeAgentLabel">No active agent</span>
+          <span id="runProgressLabel">0%</span>
+        </div>
+        <div class="progress-track"><div id="runProgressBar" class="progress-fill"></div></div>
+        <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--muted);">
+          <span id="runCostLabel">Est. Cost: $0.00</span>
+          <button id="cancelRunBtn" onclick="cancelActiveRun()" style="padding:2px 8px; font-size:0.72rem; display:none;">Stop Run</button>
+        </div>
+      </div>
+
+      <div id="approvalContainer"></div>
+
+      <div>
+        <div class="section-title">Live Agent Execution Stream (SSE)</div>
+        <div id="controlEvents"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- BOTTOM STATUS & EXPORT BAR -->
+  <footer class="bottom-bar">
+    <div id="bottomDatasetStatus">Initializing workspace...</div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span id="bottomNotification" style="color:var(--muted);">Ready</span>
+      <button class="primary" onclick="toggleDrawer()">📥 Download Studio (<span id="artifactCount">0</span>)</button>
+    </div>
+  </footer>
+
+  <!-- DOWNLOAD STUDIO DRAWER -->
+  <div id="exportDrawer" class="drawer">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong>📦 Verified Download & Export Studio</strong>
+      <button onclick="toggleDrawer()">✕</button>
+    </div>
+    <div id="artifactList" style="font-size:0.82rem;"></div>
+  </div>
+
+  <script>
+    const state = {
+      projectId: "",
+      datasetId: "",
+      runId: "",
+      gridOffset: 0,
+      reports: { A: "", B: "" },
+      eventSource: null,
+    };
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, opts);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: res.statusText }));
+        throw new Error(err.detail || "Request failed");
+      }
+      return res.json();
+    }
+
+    function toggleTheme() {
+      const root = document.documentElement;
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      document.getElementById("themeBtn").textContent = next === "dark" ? "☀️ Light" : "🌙 Dark";
+    }
+
+    function toggleDrawer() {
+      document.getElementById("exportDrawer").classList.toggle("open");
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById(`tab-${name}`).classList.add("active");
+      if (btn) btn.classList.add("active");
+      if (name === "grid") loadGrid(0);
+      if (name === "quality") loadQuality();
+      if (name === "bi") loadDashboard();
+    }
+
+    async function bootstrap() {
+      const data = await api("/api/v1/workspace/bootstrap");
+      state.projectId = data.active_project_id;
+      const projSel = document.getElementById("projectSelect");
+      projSel.innerHTML = data.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+      projSel.value = state.projectId;
+
+      const dsList = document.getElementById("datasetList");
+      if (data.datasets.length > 0) {
+        if (!state.datasetId) state.datasetId = data.datasets[0].id;
+        dsList.innerHTML = data.datasets.map(d => `
+          <div class="card" style="padding:8px; margin-bottom:6px; cursor:pointer; border-color:${d.id === state.datasetId ? 'var(--accent)' : 'var(--border)'}" onclick="selectDataset('${d.id}')">
+            <div style="font-weight:700; font-size:0.84rem;">${d.name}</div>
+            <div style="font-size:0.74rem; color:var(--muted);">v${d.version_num} • ${d.row_count} rows • Quality ${d.quality_score}/100</div>
+          </div>`).join("");
+        const active = data.datasets.find(d => d.id === state.datasetId) || data.datasets[0];
+        document.getElementById("bottomDatasetStatus").textContent = `Active Dataset: ${active.name} (v${active.version_num}) • ${active.row_count} rows × ${active.col_count} cols • Quality ${active.quality_score}/100`;
+        loadVersions(state.datasetId);
+      }
+
+      document.getElementById("agentRoster").innerHTML = Object.entries(data.agent_catalog)
+        .map(([sg, roles]) => `<div style="margin-bottom:6px;"><strong>${sg}</strong> (${roles.length})</div>`).join("");
+
+      renderArtifacts(data.artifacts || []);
+      renderApprovals(data.pending_approvals || []);
+    }
+
+    function selectDataset(id) {
+      state.datasetId = id;
+      bootstrap();
+    }
+
+    async function loadVersions(datasetId) {
+      const vers = await api(`/api/v1/datasets/${datasetId}/versions`);
+      document.getElementById("versionList").innerHTML = vers.length > 1
+        ? `<div class="section-title">Rollback History</div>` + vers.map(v => `
+          <div style="display:flex; justify-content:space-between; font-size:0.75rem; margin-bottom:4px;">
+            <span>v${v.version_num} (${v.row_count}r, Q:${v.quality_score})</span>
+            <button style="padding:1px 6px; font-size:0.7rem;" onclick="rollbackVersion('${datasetId}','${v.id}')">Restore</button>
+          </div>`).join("")
+        : "";
+    }
+
+    async function rollbackVersion(datasetId, versionId) {
+      await api(`/api/v1/datasets/${datasetId}/rollback/${versionId}`, { method: "POST" });
+      document.getElementById("bottomNotification").textContent = "Dataset version restored.";
+      bootstrap();
+    }
+
+    async function createProject() {
+      const name = document.getElementById("newProjName").value.trim();
+      if (!name) return;
+      await api("/api/v1/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+      document.getElementById("newProjName").value = "";
+      bootstrap();
+    }
+
+    document.getElementById("fileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append("project_id", state.projectId);
+      fd.append("file", file);
+      document.getElementById("bottomNotification").textContent = `Ingesting ${file.name}...`;
+      const res = await api("/api/v1/datasets/upload", { method: "POST", body: fd });
+      state.datasetId = res.dataset_id;
+      document.getElementById("bottomNotification").textContent = `Loaded ${res.name} (${res.row_count} rows via ${res.compute_plan.engine})`;
+      await bootstrap();
+      loadGrid(0);
+    });
+
+    async function loadGrid(offset = 0) {
+      if (!state.datasetId) return;
+      state.gridOffset = offset;
+      const q = encodeURIComponent(document.getElementById("gridSearch").value || "");
+      const data = await api(`/api/v1/datasets/${state.datasetId}/rows?offset=${offset}&limit=50&search=${q}`);
+      document.getElementById("gridMeta").textContent = `Showing ${offset + 1}-${Math.min(offset + 50, data.total_rows)} of ${data.total_rows} rows`;
+      const headers = data.columns.map(c => `<th>${c.field} <span style="color:var(--muted); font-weight:400;">(${c.dtype})</span></th>`).join("");
+      const body = data.rows.map(r => `<tr>${data.columns.map(c => `<td title="${String(r[c.field] ?? '')}">${r[c.field] ?? ""}</td>`).join("")}</tr>`).join("");
+      document.getElementById("gridTable").innerHTML = `<thead><tr>${headers}</tr></thead><tbody>${body}</tbody>`;
+    }
+    document.getElementById("gridSearch").addEventListener("keyup", (e) => { if (e.key === "Enter") loadGrid(0); });
+
+    async function loadQuality() {
+      if (!state.datasetId) return;
+      const q = await api(`/api/v1/quality/${state.datasetId}`);
+      document.getElementById("qualityScoreBadge").textContent = `Quality Score: ${q.quality_score}/100 (${q.issue_count} issues)`;
+      document.getElementById("qualityIssues").innerHTML = q.issues.length === 0
+        ? `<div class="card">✅ No data quality issues detected.</div>`
+        : q.issues.map(i => `
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>${i.title}</strong>
+              <span class="badge">${i.affected_records} rows (${i.affected_pct}%)</span>
+            </div>
+            <p style="font-size:0.84rem; color:var(--muted); margin:6px 0;"><strong>Impact:</strong> ${i.impact}</p>
+            <p style="font-size:0.82rem; margin:4px 0;"><strong>Trade-offs:</strong> ${i.pros_cons} • <strong>Info Loss:</strong> ${i.expected_info_loss}</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+              ${i.recommended_solutions.map(sol => `<button onclick='applyClean("${sol}", ${JSON.stringify(i.affected_columns)}, ${i.requires_approval})'>Apply: ${sol}</button>`).join("")}
+            </div>
+          </div>`).join("");
+    }
+
+    async function applyClean(operation, columns, needsApproval) {
+      if (needsApproval && !confirm(`Operation '${operation}' impacts >5% rows or schema. Approve transformation?`)) return;
+      const res = await api(`/api/v1/quality/${state.datasetId}/clean`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actions: [{ operation, columns }], approved: true }),
+      });
+      document.getElementById("bottomNotification").textContent = `Cleaning applied (v${res.result.version_num}, Quality ${res.result.quality_score}/100)`;
+      await bootstrap();
+      loadQuality();
+    }
+
+    async function runSQL() {
+      const sql = document.getElementById("sqlEditor").value;
+      try {
+        const res = await api("/api/v1/execute/sql", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataset_id: state.datasetId, sql }) });
+        const th = res.columns.map(c => `<th>${c}</th>`).join("");
+        const tr = res.rows.map(r => `<tr>${res.columns.map(c => `<td>${r[c] ?? ""}</td>`).join("")}</tr>`).join("");
+        document.getElementById("sqlOutput").innerHTML = `<div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">${res.row_count} row(s)</div><table class="grid"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table>`;
+      } catch (e) {
+        document.getElementById("sqlOutput").innerHTML = `<span style="color:var(--bad);">${e.message}</span>`;
+      }
+    }
+
+    async function runPython() {
+      const code = document.getElementById("pyEditor").value;
+      try {
+        const res = await api("/api/v1/execute/python", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataset_id: state.datasetId, code }) });
+        document.getElementById("pyStdout").textContent = res.ok ? (res.stdout || "Executed cleanly.") : `Error: ${res.error}`;
+        if (res.figure) {
+          Plotly.newPlot("pyPlot", res.figure.data, res.figure.layout, { responsive: true });
+        } else {
+          document.getElementById("pyPlot").innerHTML = "";
+        }
+      } catch (e) {
+        document.getElementById("pyStdout").textContent = e.message;
+      }
+    }
+
+    async function loadDashboard() {
+      if (!state.datasetId) return;
+      const cat = document.getElementById("biCategoryFilter").value;
+      const reg = document.getElementById("biRegionFilter").value;
+      const nl = document.getElementById("biNlInput").value;
+      const data = await api("/api/v1/dashboards/build", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataset_id: state.datasetId, category_filter: cat ? [cat] : null, region_filter: reg ? [reg] : null, nl_command: nl || null }),
+      });
+
+      const catSel = document.getElementById("biCategoryFilter");
+      if (catSel.options.length <= 1 && data.slicers.categories.length) {
+        catSel.innerHTML = `<option value="">All ${data.slicers.category_col}</option>` + data.slicers.categories.map(c => `<option value="${c}">${c}</option>`).join("");
+      }
+      const regSel = document.getElementById("biRegionFilter");
+      if (regSel.options.length <= 1 && data.slicers.regions.length) {
+        regSel.innerHTML = `<option value="">All ${data.slicers.region_col}</option>` + data.slicers.regions.map(r => `<option value="${r}">${r}</option>`).join("");
+      }
+
+      document.getElementById("biKpis").innerHTML = data.kpis.map(k => `
+        <div class="kpi-card">
+          <div class="section-title">${k.label}</div>
+          <div class="kpi-val">${k.value}</div>
+          <div style="font-size:0.76rem; color:var(--muted);">${k.subtext}</div>
+        </div>`).join("");
+
+      const container = document.getElementById("biCharts");
+      container.innerHTML = data.charts.map(c => `
+        <div class="card">
+          <div style="font-weight:700; margin-bottom:6px;">${c.title}</div>
+          <div id="chart-${c.id}" style="height:310px;"></div>
+          <div style="font-size:0.78rem; color:var(--muted); margin-top:6px;">💡 ${c.insight}</div>
+        </div>`).join("");
+
+      data.charts.forEach(c => Plotly.newPlot(`chart-${c.id}`, c.figure.data, c.figure.layout, { responsive: true }));
+    }
+
+    async function trainML() {
+      const target = document.getElementById("mlTarget").value.trim() || null;
+      const task = document.getElementById("mlTask").value;
+      const res = await api("/api/v1/ml/train", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataset_id: state.datasetId, target_col: target, task_type: task }),
+      });
+      document.getElementById("mlResults").innerHTML = `
+        <div class="card">
+          <strong>Best Model: ${res.best_model || res.task_type}</strong>
+          <p style="font-size:0.84rem; color:var(--muted);">Excluded Leakage Columns: ${(res.excluded_leakage_columns || []).join(", ") || "None"} • Train: ${res.train_rows || "-"} / Test: ${res.test_rows || "-"}</p>
+          <pre style="font-size:0.78rem; overflow:auto;">${JSON.stringify(res.model_comparison || res.cluster_profiles, null, 2)}</pre>
+          ${res.feature_importance ? `<div class="section-title">Top Feature Drivers</div><pre style="font-size:0.78rem;">${JSON.stringify(res.feature_importance.slice(0,8), null, 2)}</pre>` : ""}
+        </div>`;
+    }
+
+    async function generateReports() {
+      const res = await api(`/api/v1/reports/generate?project_id=${state.projectId}&dataset_id=${state.datasetId}`, { method: "POST" });
+      state.reports.A = res.reports.report_a_html;
+      state.reports.B = res.reports.report_b_html;
+      document.getElementById("qaBadge").textContent = res.reports.qa_consistency_passed ? "✅ QA Verified: Report A == Report B" : "⚠️ QA Mismatch";
+      showReport("A");
+      renderArtifacts(res.exports || []);
+    }
+
+    function showReport(which) {
+      document.getElementById("reportFrame").srcdoc = state.reports[which] || "<p style='font-family:sans-serif;padding:20px;'>Click 'Compile Report A & Report B' first.</p>";
+    }
+
+    function appendChat(role, text) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.innerHTML = text.replace(/\n/g, "<br>");
+      document.getElementById("chatLog").appendChild(div);
+    }
+
+    function sendChat() {
+      const prompt = document.getElementById("chatPrompt").value.trim();
+      if (!prompt) return;
+      document.getElementById("chatPrompt").value = "";
+      runAutonomous(prompt);
+    }
+
+    async function runAutonomous(prompt) {
+      appendChat("user", prompt);
+      document.getElementById("controlEvents").innerHTML = "";
+      document.getElementById("approvalContainer").innerHTML = "";
+      const res = await api("/api/v1/agents/runs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ project_id: state.projectId, dataset_id: state.datasetId, prompt }),
+      });
+      state.runId = res.run_id;
+      document.getElementById("cancelRunBtn").style.display = "inline-block";
+      subscribeStream(res.run_id);
+    }
+
+    function subscribeStream(runId) {
+      if (state.eventSource) state.eventSource.close();
+      const es = new EventSource(`/api/v1/agents/runs/${runId}/stream`);
+      state.eventSource = es;
+
+      es.onmessage = async (msg) => {
+        const ev = JSON.parse(msg.data);
+        document.getElementById("runStatusBadge").textContent = ev.status;
+        document.getElementById("activeAgentLabel").textContent = ev.agent_name;
+        if (ev.progress_pct != null) {
+          document.getElementById("runProgressLabel").textContent = `${ev.progress_pct}%`;
+          document.getElementById("runProgressBar").style.width = `${ev.progress_pct}%`;
+        }
+        const item = document.createElement("div");
+        item.className = `event-item ${ev.status}`;
+        item.innerHTML = `<strong>${ev.agent_name}</strong> <span class="badge">${ev.status}</span><div>${ev.message}</div><div style="font-size:0.7rem;color:var(--muted);">${ev.event_type} • ${ev.duration_ms}ms</div>`;
+        document.getElementById("controlEvents").appendChild(item);
+
+        if (ev.status === "Waiting for Approval") {
+          await bootstrap();
+        }
+      };
+
+      es.addEventListener("done", async () => {
+        es.close();
+        document.getElementById("cancelRunBtn").style.display = "none";
+        const run = await api(`/api/v1/agents/runs/${runId}`);
+        if (run.result && run.result.assistant_reply) {
+          appendChat("assistant", run.result.assistant_reply);
+        }
+        if (run.result && run.result.reports) {
+          state.reports.A = run.result.reports.report_a_html;
+          state.reports.B = run.result.reports.report_b_html;
+          document.getElementById("qaBadge").textContent = run.result.reports.qa_consistency_passed ? "✅ QA Verified: Report A == Report B" : "⚠️ QA Check";
+        }
+        if (run.result && run.result.advisory) {
+          const adv = run.result.advisory;
+          document.getElementById("diagnosisPanel").innerHTML = `
+            <div class="card">
+              <div class="section-title">Business Diagnosis & 30/60/90 Roadmap</div>
+              <p><strong>Main Diagnosis:</strong> ${adv.main_diagnosis}</p>
+              <p style="font-size:0.82rem; color:var(--muted);">${adv.competitor_benchmark.honesty_disclosure}</p>
+              <ul>${(adv.prioritized_actions || []).map(a => `<li><strong>#${a.priority} [${a.horizon}]</strong> ${a.action} — <em>${a.expected_impact}</em></li>`).join("")}</ul>
+            </div>`;
+        }
+        bootstrap();
+        loadDashboard();
+      });
+    }
+
+    async function cancelActiveRun() {
+      if (!state.runId) return;
+      await api(`/api/v1/agents/runs/${state.runId}/cancel`, { method: "POST" });
+      document.getElementById("cancelRunBtn").style.display = "none";
+    }
+
+    function renderApprovals(list) {
+      document.getElementById("approvalContainer").innerHTML = list.map(a => `
+        <div class="card" style="border-color:var(--warn);">
+          <div class="section-title" style="color:var(--warn);">⚠️ Approval Required</div>
+          <div style="font-size:0.8rem; margin-bottom:8px;">${a.summary} (${a.affected_rows_pct}% rows)</div>
+          <div style="display:flex; gap:8px;">
+            <button class="good" onclick="decideApproval('${a.id}','approved')">✓ Approve</button>
+            <button class="bad" onclick="decideApproval('${a.id}','rejected')">✕ Reject</button>
+          </div>
+        </div>`).join("");
+    }
+
+    async function decideApproval(id, decision) {
+      const res = await api(`/api/v1/approvals/${id}/decide`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision }),
+      });
+      document.getElementById("approvalContainer").innerHTML = "";
+      if (res.resumed_run_id) subscribeStream(res.resumed_run_id);
+    }
+
+    function renderArtifacts(list) {
+      document.getElementById("artifactCount").textContent = list.length;
+      document.getElementById("artifactList").innerHTML = list.length === 0
+        ? `<div style="color:var(--muted);">No exports generated yet. Run Full Diagnosis or Compile Reports.</div>`
+        : list.map(a => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">
+            <div>
+              <strong>${a.filename}</strong>
+              <div style="font-size:0.72rem; color:var(--muted);">${a.kind} • ${(a.file_size_bytes / 1024).toFixed(1)} KB • ✅ Verified</div>
+            </div>
+            <a href="/api/v1/exports/${a.id || a.artifact_id}/download" download><button>⬇️</button></a>
+          </div>`).join("");
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>
